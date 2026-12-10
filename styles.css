@@ -224,3 +224,10 @@ i.g { background: var(--g); } i.y { background: var(--y); } i.r { background: va
 .overlay.peek .card { pointer-events: auto; padding: 20px 24px; background: #061a2ef2; }
 .overlay.peek .card h3 { font-size: 26px; }
 .overlay.peek .card p { margin: 6px 0 14px; }
+
+/* Flags */
+.flag { height: 1em; width: auto; aspect-ratio: 4 / 3; border-radius: 3px; box-shadow: 0 0 0 1px #ffffff30; object-fit: cover; }
+.prompt .flag { height: clamp(20px, 2.8vw, 28px); align-self: center; }
+.prompt .flag[hidden] { display: none; }
+.toast { display: flex; align-items: center; gap: 8px; }
+.toast .flag { height: 16px; flex: none; }

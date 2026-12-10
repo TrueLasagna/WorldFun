@@ -22,7 +22,8 @@ Then open http://localhost:3000.
 ## Map data
 
 `data/world.json` is built from Natural Earth 1:50m boundaries ([world-atlas](https://github.com/topojson/world-atlas))
-with names and continents from [world-countries](https://github.com/mledoze/countries). To rebuild it:
+with names and continents from [world-countries](https://github.com/mledoze/countries).
+Flags are from [flag-icons](https://github.com/lipis/flag-icons) (MIT). To rebuild it:
 
 ```bash
 npm install && npm run build:data

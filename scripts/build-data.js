@@ -12,7 +12,7 @@ const byNum = Object.fromEntries(wc.filter((c) => c.ccn3).map((c) => [c.ccn3, c]
 
 // Shapes without an ISO number: fold into the country they belong to, or tag them.
 const MERGE = { Somaliland: "706", "N. Cyprus": "196" };
-const EXTRA = { Kosovo: { cca3: "XKX", name: "Kosovo", cont: "europe", play: true } };
+const EXTRA = { Kosovo: { cca3: "XKX", cca2: "XK", name: "Kosovo", cont: "europe", play: true } };
 // Not independent, but in most country quizzes.
 const ALSO_PLAY = new Set(["TWN", "PSE"]);
 
@@ -36,13 +36,14 @@ for (const g of topo.objects.countries.geometries) {
     const c = byNum[num];
     props = {
       id: c.cca3,
+      flag: c.cca2,
       name: c.name.common,
       cont: continentOf(c),
       play: c.independent === true || ALSO_PLAY.has(c.cca3),
     };
   } else if (EXTRA[name]) {
     const e = EXTRA[name];
-    props = { id: e.cca3, name: e.name, cont: e.cont, play: e.play };
+    props = { id: e.cca3, flag: e.cca2, name: e.name, cont: e.cont, play: e.play };
   } else {
     props = { id: "X-" + name.replace(/\W+/g, ""), name, cont: null, play: false };
   }
@@ -57,7 +58,7 @@ for (const { geoms, props } of groups.values()) {
     type: geom.type,
     arcs: geom.arcs,
     id: props.id,
-    properties: { n: props.name, c: props.cont, p: props.play ? 1 : 0 },
+    properties: { n: props.name, c: props.cont, p: props.play ? 1 : 0, f: props.flag ? props.flag.toLowerCase() : null },
   });
 }
 topo.objects = { countries: { type: "GeometryCollection", geometries } };
@@ -74,3 +75,14 @@ fs.copyFileSync(
   path.join(root, "node_modules/topojson-client/dist/topojson-client.min.js"),
   path.join(root, "vendor/topojson-client.min.js")
 );
+
+// Flags (flag-icons, MIT) for every playable country.
+const flagDir = path.join(root, "flags");
+fs.rmSync(flagDir, { recursive: true, force: true });
+fs.mkdirSync(flagDir);
+for (const g of geometries) {
+  if (!g.properties.p) continue;
+  const src = path.join(root, "node_modules/flag-icons/flags/4x3", g.properties.f + ".svg");
+  if (!fs.existsSync(src)) { console.warn("no flag for", g.properties.n); continue; }
+  fs.copyFileSync(src, path.join(flagDir, g.properties.f + ".svg"));
+}

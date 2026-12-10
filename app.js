@@ -54,9 +54,14 @@
   document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => show(b.dataset.go)));
 
   let toastTimer;
-  function toast(text, kind = "") {
+  const flagSrc = (f) => (f && f.properties.f ? `flags/${f.properties.f}.svg` : "");
+  function toast(text, kind = "", f = null) {
     const t = $("toast");
     t.textContent = text;
+    if (flagSrc(f)) {
+      const img = new Image(); img.className = "flag"; img.alt = ""; img.src = flagSrc(f);
+      t.prepend(img);
+    }
     t.className = "toast show " + kind;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => (t.className = "toast"), 1600);
@@ -277,7 +282,7 @@
     if (id === target) {
       const r = game.attempts + 1;
       game.results.set(id, r);
-      toast(r === 1 ? `${f.properties.n}. First try!` : `${f.properties.n}. Got it`, "good");
+      toast(r === 1 ? `${f.properties.n}. First try!` : `${f.properties.n}. Got it`, "good", f);
       restyle();
       next();
       return;
@@ -288,7 +293,7 @@
     if (game.attempts >= 3) {
       miss(`Nope, that's ${f.properties.n}. The answer was ${byId.get(target).properties.n}`);
     } else {
-      toast(`Nope, that's ${f.properties.n}. ${3 - game.attempts} ${3 - game.attempts === 1 ? "try" : "tries"} left`, "bad");
+      toast(`Nope, that's ${f.properties.n}. ${3 - game.attempts} ${3 - game.attempts === 1 ? "try" : "tries"} left`, "bad", f);
       updateHud();
     }
   }
@@ -296,10 +301,11 @@
   // Out of tries (or skipped): mark red, point at the answer, then move on.
   function miss(message) {
     const target = game.order[game.idx];
+    const tf = byId.get(target);
     game.results.set(target, 4);
     game.locked = true;
     restyle();
-    toast(message, "bad");
+    toast(message, "bad", tf);
     const s = shapes(target).classed("reveal", true);
     const [[x0, y0], [x1, y1]] = game.path.bounds(byId.get(target));
     const r = Math.max(14, Math.hypot(x1 - x0, y1 - y0) / 2 + 10);
@@ -328,9 +334,15 @@
     const done = game.idx >= game.order.length;
     if (game.started && !done) {
       $("prompt-label").textContent = "Find";
-      $("prompt-name").textContent = byId.get(game.order[game.idx]).properties.n;
+      const tf = byId.get(game.order[game.idx]);
+      $("prompt-name").textContent = tf.properties.n;
+      $("prompt-flag").src = flagSrc(tf);
+      $("prompt-flag").hidden = !flagSrc(tf);
+      const nf = byId.get(game.order[game.idx + 1]);
+      if (nf && flagSrc(nf)) new Image().src = flagSrc(nf); // preload the next one
       $("tries").innerHTML = [0, 1, 2].map((i) => `<i class="${i < game.attempts ? "used" : ""}"></i>`).join("");
     } else {
+      $("prompt-flag").hidden = true;
       $("tries").innerHTML = "";
     }
     $("progress").textContent = `${Math.min(game.idx, game.total)} / ${game.total}`;
