@@ -53,6 +53,16 @@
   }
   document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => show(b.dataset.go)));
 
+  // Which game is being played: "map" (Country Guesser) or "flags" (Flag Guesser).
+  const MODES = { map: "Country Guesser", flags: "Flag Guesser" };
+  let mode = "map";
+  const bestKey = (regionId) => (mode === "map" ? "worldfun.best." : "worldfun.flags.best.") + regionId;
+  document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => {
+    mode = b.dataset.mode;
+    $("mode-title").textContent = MODES[mode];
+    show("regions");
+  }));
+
   let toastTimer;
   const flagSrc = (f) => (f && f.properties.f ? `flags/${f.properties.f}.svg` : "");
   function toast(text, kind = "", f = null) {
@@ -170,7 +180,7 @@
   }
   function updateBests() {
     document.querySelectorAll(".rinfo").forEach((el) => {
-      const b = store.get("worldfun.best." + el.dataset.region);
+      const b = store.get(bestKey(el.dataset.region));
       el.querySelector(".rbar i").style.width = b ? `${Math.round((b.score / b.max) * 100)}%` : "0%";
       el.querySelector(".rb").textContent = b ? `Best ${b.score}/${b.max} in ${fmt(b.time)}` : "Not played yet";
       el.classList.toggle("played", !!b);
@@ -198,7 +208,8 @@
       $("end-overlay").hidden = true;
       $("skip").hidden = true;
       $("prompt-name").textContent = region.name;
-      drawMap();
+      $("mapwrap").dataset.mode = mode;
+      if (mode === "map") drawMap(); else drawFlags();
       updateHud();
     });
   }
@@ -255,9 +266,44 @@
     zoomLayer.selectAll(".ring").attr("r", function () { return +this.dataset.r / Math.sqrt(k); });
   }
 
+  // ---------- Flag grid ----------
+  function drawFlags() {
+    const grid = $("flaggrid");
+    grid.textContent = "";
+    // Shuffle separately from the question order so the grid gives nothing away.
+    for (const id of shuffle(game.order.slice())) {
+      const f = byId.get(id);
+      const b = document.createElement("button");
+      b.className = "fl"; b.dataset.id = id;
+      b.setAttribute("aria-label", "Flag");
+      const img = new Image(); img.alt = ""; img.src = flagSrc(f); img.draggable = false;
+      const name = document.createElement("span"); name.className = "fn"; name.textContent = f.properties.n;
+      b.append(img, name);
+      b.addEventListener("click", () => onPick(id));
+      grid.append(b);
+    }
+    sizeFlags();
+    restyle();
+  }
+  // Pick a flag width so the whole set fits on screen when it can.
+  function sizeFlags() {
+    const grid = $("flaggrid");
+    const box = $("mapwrap").getBoundingClientRect();
+    dims = { w: box.width, h: box.height };
+    const n = grid.childElementCount || 1;
+    const w = box.width - 32, h = box.height - 32;
+    let best = 48;
+    for (let fw = 260; fw >= 48; fw -= 2) {
+      const cols = Math.max(1, Math.floor((w + 10) / (fw + 10)));
+      const rows = Math.ceil(n / cols);
+      if (rows * (fw * 0.75 + 10) <= h) { best = fw; break; }
+    }
+    grid.style.setProperty("--fw", best + "px");
+  }
+
   // Apply colours from game state to every shape.
   function restyle() {
-    zoomLayer.selectAll(".c.play, .dot").each(function () {
+    d3.selectAll("#map .c.play, #map .dot, #flaggrid .fl").each(function () {
       const id = this.dataset.id;
       const r = game.results.get(id);
       this.classList.toggle("done", !!r);
@@ -267,7 +313,7 @@
     });
   }
 
-  function shapes(id) { return zoomLayer.selectAll(`[data-id="${CSS.escape(id)}"]`); }
+  function shapes(id) { return d3.selectAll(`#map [data-id="${CSS.escape(id)}"], #flaggrid [data-id="${CSS.escape(id)}"]`); }
 
   function onPick(id) {
     if (!game || !game.started || game.locked) return;
@@ -287,12 +333,14 @@
       return;
     }
     game.attempts++;
-    const wrong = shapes(id).classed("wrong", true);
+    const wrong = shapes(id).classed("wrong", false);
+    void (wrong.node() && wrong.node().getBoundingClientRect()); // restart the shake
+    wrong.classed("wrong", true);
     setTimeout(() => wrong.classed("wrong", false), 700);
     if (game.attempts >= 3) {
       miss(`Nope, that's ${f.properties.n}. The answer was ${byId.get(target).properties.n}`);
     } else {
-      toast(`Nope, that's ${f.properties.n}. ${3 - game.attempts} ${3 - game.attempts === 1 ? "try" : "tries"} left`, "bad", f);
+      toast(`Nope, that's ${mode === "flags" ? "the flag of " : ""}${f.properties.n}. ${3 - game.attempts} ${3 - game.attempts === 1 ? "try" : "tries"} left`, "bad", f);
       updateHud();
     }
   }
@@ -306,15 +354,20 @@
     restyle();
     toast(message, "bad", tf);
     const s = shapes(target).classed("reveal", true);
-    const [[x0, y0], [x1, y1]] = game.path.bounds(byId.get(target));
-    const r = Math.max(14, Math.hypot(x1 - x0, y1 - y0) / 2 + 10);
-    const ring = zoomLayer.select(".rings").append("circle").attr("class", "ring")
-      .attr("cx", (x0 + x1) / 2).attr("cy", (y0 + y1) / 2).attr("data-r", r);
-    sizeDots();
+    let ring = null;
+    if (mode === "map") {
+      const [[x0, y0], [x1, y1]] = game.path.bounds(byId.get(target));
+      const r = Math.max(14, Math.hypot(x1 - x0, y1 - y0) / 2 + 10);
+      ring = zoomLayer.select(".rings").append("circle").attr("class", "ring")
+        .attr("cx", (x0 + x1) / 2).attr("cy", (y0 + y1) / 2).attr("data-r", r);
+      sizeDots();
+    } else {
+      s.node().scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
     updateHud();
     setTimeout(() => {
       s.classed("reveal", false);
-      ring.remove();
+      if (ring) ring.remove();
       if (!game) return;
       game.locked = false;
       next();
@@ -335,7 +388,7 @@
       const tf = byId.get(game.order[game.idx]);
       $("prompt-name").textContent = tf.properties.n;
       $("prompt-flag").src = flagSrc(tf);
-      $("prompt-flag").hidden = !flagSrc(tf);
+      $("prompt-flag").hidden = mode === "flags" || !flagSrc(tf);
       const nf = byId.get(game.order[game.idx + 1]);
       if (nf && flagSrc(nf)) new Image().src = flagSrc(nf); // preload the next one
     } else {
@@ -381,7 +434,7 @@
     const max = game.total * 3;
     $("end-time").textContent = fmt(game.elapsed, true);
     $("end-score").textContent = `Score: ${score} of ${max} points`;
-    const key = "worldfun.best." + game.region.id;
+    const key = bestKey(game.region.id);
     const best = store.get(key);
     const better = !best || score > best.score || (score === best.score && game.elapsed < best.time);
     if (better) store.set(key, { score, max, time: Math.round(game.elapsed) });
@@ -410,7 +463,9 @@
     resizeTimer = setTimeout(() => {
       if (!game || !$("game").classList.contains("active")) return;
       const box = $("mapwrap").getBoundingClientRect();
-      if (Math.abs(box.width - dims.w) > 2 || Math.abs(box.height - dims.h) > 2) drawMap();
+      if (Math.abs(box.width - dims.w) > 2 || Math.abs(box.height - dims.h) > 2) {
+        if (mode === "map") drawMap(); else sizeFlags();
+      }
     }, 150);
   }).observe($("mapwrap"));
 }

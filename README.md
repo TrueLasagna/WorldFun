@@ -11,6 +11,9 @@ Geography games that run in the browser. No build step: it's a static site.
 
 Scroll or pinch to zoom; tiny countries get a round marker so they can be clicked.
 
+**Flag Guesser**: pick a region and every flag from it is shown at once. A country is named; click its flag.
+Same green / yellow / red scoring.
+
 ## Run locally
 
 ```bash
