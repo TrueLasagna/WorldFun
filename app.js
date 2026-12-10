@@ -3,13 +3,13 @@
   // Continent views use an equal-area projection centred on the continent and
   // fitted to a lon/lat box, so shapes stay true and neighbours show for context.
   const REGIONS = [
-    { id: "world", name: "Whole world", world: true },
-    { id: "africa", name: "Africa", center: [17, 2], lon: [-20, 52], lat: [-35, 37] },
-    { id: "asia", name: "Asia", center: [88, 30], lon: [26, 146], lat: [-10, 55] },
-    { id: "europe", name: "Europe", center: [14, 52], lon: [-24, 42], lat: [34, 70] },
-    { id: "north-america", name: "North America", center: [-98, 42], lon: [-168, -55], lat: [8, 72] },
-    { id: "south-america", name: "South America", center: [-60, -21], lon: [-82, -34], lat: [-55, 12] },
-    { id: "oceania", name: "Oceania", center: [158, -18], lon: [112, 192], lat: [-47, 10] },
+    { id: "world", color: "#ff5c8a", level: "Expert", name: "Whole world", world: true },
+    { id: "africa", color: "#ffb03a", level: "Hard", name: "Africa", center: [17, 2], lon: [-20, 52], lat: [-35, 37] },
+    { id: "asia", color: "#ff6b5a", level: "Hard", name: "Asia", center: [88, 30], lon: [26, 146], lat: [-10, 55] },
+    { id: "europe", color: "#7aa8ff", level: "Medium", name: "Europe", center: [14, 52], lon: [-24, 42], lat: [34, 70] },
+    { id: "north-america", color: "#c08bff", level: "Medium", name: "North America", center: [-98, 42], lon: [-168, -55], lat: [8, 72] },
+    { id: "south-america", color: "#3fd8a8", level: "Easy", name: "South America", center: [-60, -21], lon: [-82, -34], lat: [-55, 12] },
+    { id: "oceania", color: "#4fd4ff", level: "Easy", name: "Oceania", center: [158, -18], lon: [112, 192], lat: [-47, 10] },
   ];
   const regionById = Object.fromEntries(REGIONS.map((r) => [r.id, r]));
 
@@ -75,6 +75,56 @@
     })
     .catch(() => { $("loading").textContent = "Could not load the map. Refresh to try again."; });
 
+  // ---------- Spinning globe ----------
+  // Draws an orthographic globe on a canvas and turns it slowly while it is on screen.
+  function makeGlobe(canvas, color) {
+    const ctx = canvas.getContext("2d");
+    const proj = d3.geoOrthographic().clipAngle(90);
+    const path = d3.geoPath(proj, ctx);
+    const grat = d3.geoGraticule10();
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let raf = 0, lon = -20, last = 0, size = 0, dpr = 1;
+    function resize() {
+      const r = canvas.getBoundingClientRect();
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      size = Math.min(r.width, r.height);
+      canvas.width = r.width * dpr; canvas.height = r.height * dpr;
+      proj.scale(size / 2 / 1.14).translate([r.width / 2, r.height / 2]);
+    }
+    function draw() {
+      if (size < 20) return; // hidden or not laid out yet
+      const w = canvas.width / dpr, h = canvas.height / dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      proj.rotate([lon, -18]);
+      const [cx, cy] = proj.translate(), r = proj.scale();
+      const glow = ctx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 1.12);
+      glow.addColorStop(0, color + "55"); glow.addColorStop(1, color + "00");
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, cy, r * 1.12, 0, 7); ctx.fill();
+      const sea = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
+      sea.addColorStop(0, "#1c5a8c"); sea.addColorStop(1, "#071d33");
+      ctx.fillStyle = sea; ctx.beginPath(); path({ type: "Sphere" }); ctx.fill();
+      ctx.strokeStyle = "#ffffff14"; ctx.lineWidth = 0.7; ctx.beginPath(); path(grat); ctx.stroke();
+      ctx.fillStyle = color; ctx.beginPath(); for (const f of features) path(f); ctx.fill();
+      ctx.strokeStyle = "#0a254099"; ctx.lineWidth = 0.5; ctx.stroke();
+      const shine = ctx.createRadialGradient(cx - r * 0.4, cy - r * 0.45, 0, cx, cy, r);
+      shine.addColorStop(0, "#ffffff30"); shine.addColorStop(0.5, "#ffffff00"); shine.addColorStop(1, "#00000055");
+      ctx.fillStyle = shine; ctx.beginPath(); path({ type: "Sphere" }); ctx.fill();
+    }
+    function frame(t) {
+      if (last) lon += (t - last) * 0.012;
+      last = t; draw();
+      raf = requestAnimationFrame(frame);
+    }
+    const io = new IntersectionObserver(([e]) => {
+      cancelAnimationFrame(raf); last = 0;
+      if (e.isIntersecting && !still) raf = requestAnimationFrame(frame); else if (e.isIntersecting) draw();
+    });
+    const ro = new ResizeObserver(() => { resize(); draw(); });
+    ready.then(() => { resize(); draw(); io.observe(canvas); ro.observe(canvas); });
+  }
+  makeGlobe($("hero-globe"), "#efe6cf");
+
   // ---------- Region picker ----------
   function renderRegions() {
     const list = $("region-list");
@@ -84,26 +134,41 @@
         const n = features.filter((f) => inRegion(f, region)).length;
         const btn = document.createElement("button");
         btn.className = "region" + (region.world ? " world" : "");
-        const W = region.world ? 900 : 300, H = region.world ? 180 : 120;
-        const path = d3.geoPath(makeProjection(region, W, H, 6));
-        const svg = d3.select(btn).append("svg").attr("viewBox", `0 0 ${W} ${H}`)
-          .attr("preserveAspectRatio", "xMidYMid meet").attr("aria-hidden", "true");
-        svg.selectAll("path").data(features).join("path")
-          .attr("d", path).attr("class", (f) => (inRegion(f, region) ? "on" : ""));
-        const nm = document.createElement("span"); nm.className = "rn"; nm.textContent = region.name;
-        const ct = document.createElement("span"); ct.className = "rc"; ct.textContent = `${n} countries`;
-        const best = document.createElement("span"); best.className = "rb"; best.dataset.region = region.id;
-        btn.append(nm, ct, best);
+        btn.style.setProperty("--c", region.color);
+        const art = document.createElement("div"); art.className = "rmap";
+        if (region.world) {
+          const cv = document.createElement("canvas"); cv.setAttribute("aria-hidden", "true");
+          art.append(cv);
+        } else {
+          const W = 320, H = 190;
+          const path = d3.geoPath(makeProjection(region, W, H, 14));
+          const s = d3.select(art).append("svg").attr("viewBox", `0 0 ${W} ${H}`)
+            .attr("preserveAspectRatio", "xMidYMid slice").attr("aria-hidden", "true");
+          s.append("path").attr("class", "grat").attr("d", path(d3.geoGraticule10()));
+          s.selectAll(".l").data(features).join("path")
+            .attr("d", path).attr("class", (f) => (inRegion(f, region) ? "l on" : "l"));
+        }
+        const info = document.createElement("div"); info.className = "rinfo";
+        info.innerHTML = '<span class="rn"></span><span class="rc"><span class="cnt"></span><span class="lvl"></span></span>' +
+          '<span class="rbar"><i></i></span><span class="rb"></span>';
+        info.querySelector(".rn").textContent = region.name;
+        info.querySelector(".cnt").textContent = `${n} countries`;
+        info.querySelector(".lvl").textContent = region.level;
+        info.dataset.region = region.id;
+        btn.append(art, info);
         btn.addEventListener("click", () => startRegion(region.id));
         list.append(btn);
+        if (region.world) makeGlobe(art.querySelector("canvas"), region.color);
       }
       updateBests();
     });
   }
   function updateBests() {
-    document.querySelectorAll(".rb").forEach((el) => {
+    document.querySelectorAll(".rinfo").forEach((el) => {
       const b = store.get("worldfun.best." + el.dataset.region);
-      el.textContent = b ? `Best: ${b.score}/${b.max} pts in ${fmt(b.time)}` : "";
+      el.querySelector(".rbar i").style.width = b ? `${Math.round((b.score / b.max) * 100)}%` : "0%";
+      el.querySelector(".rb").textContent = b ? `Best ${b.score}/${b.max} in ${fmt(b.time)}` : "Not played yet";
+      el.classList.toggle("played", !!b);
     });
   }
 
