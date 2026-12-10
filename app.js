@@ -309,7 +309,7 @@
     const max = game.total * 3;
     $("end-time").textContent = fmt(game.elapsed, true);
     $("e-g").textContent = g; $("e-y").textContent = y; $("e-r").textContent = r;
-    $("end-score").textContent = `Score: ${score} of ${max} points (3 for first try, 2 for second, 1 for third).`;
+    $("end-score").textContent = `Score: ${score} of ${max} points`;
     const key = "worldfun.best." + game.region.id;
     const best = store.get(key);
     const better = !best || score > best.score || (score === best.score && game.elapsed < best.time);
