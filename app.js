@@ -123,7 +123,7 @@
         results: new Map(), started: false, t0: 0, elapsed: 0, timer: null, locked: false,
       };
       $("start-title").textContent = region.name;
-      $("start-desc").textContent = `${ids.length} countries. Take a look around, then press Start to begin the clock.`;
+      $("start-desc").textContent = `${ids.length} countries. Click Start to get started.`;
       $("start-overlay").hidden = false;
       $("end-overlay").hidden = true;
       $("skip").hidden = true;
