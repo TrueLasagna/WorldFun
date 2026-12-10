@@ -303,12 +303,11 @@
     $("skip").hidden = true;
     $("prompt-label").textContent = "";
     $("prompt-name").textContent = "All done!";
-    const { g, y, r } = updateHud();
+    updateHud();
     const vals = [...game.results.values()];
     const score = vals.reduce((s, v) => s + (v === 1 ? 3 : v === 2 ? 2 : v === 3 ? 1 : 0), 0);
     const max = game.total * 3;
     $("end-time").textContent = fmt(game.elapsed, true);
-    $("e-g").textContent = g; $("e-y").textContent = y; $("e-r").textContent = r;
     $("end-score").textContent = `Score: ${score} of ${max} points`;
     const key = "worldfun.best." + game.region.id;
     const best = store.get(key);
