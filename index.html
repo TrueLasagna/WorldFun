@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Fun</title>
+<meta name="claude:search" content="World Fun is a geography game you play in the browser. In Country Guesser you pick a continent or the whole world, start a timer and click countries on an unlabelled map as they are named. Countries turn green, yellow or red depending on how many tries you needed. It is a map quiz in the style of a classic country-finding game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Home: pick a game mode -->
+<section id="home" class="screen active">
+  <header class="hero">
+    <h1>World Fun</h1>
+    <p>Geography games. Pick one to play.</p>
+  </header>
+  <div class="modes">
+    <button class="mode" data-go="regions">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26"/><path d="M14 24c6 2 9-3 14 0s4 9 10 8 6-6 12-4M12 40c7-2 10 3 16 1s6-8 13-6 7 5 11 4"/><circle cx="42" cy="20" r="4" class="pin"/></svg>
+      <span class="mode-name">Country Guesser</span>
+      <span class="mode-desc">A country is named. Find it on the map before the clock runs away from you.</span>
+    </button>
+    <div class="mode soon" aria-disabled="true">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26"/><path d="M24 26a8 8 0 1 1 11 7c-2 1-3 3-3 5M32 45v1"/></svg>
+      <span class="mode-name">Second game</span>
+      <span class="mode-desc">Coming soon.</span>
+    </div>
+  </div>
+</section>
+
+<!-- Pick a region -->
+<section id="regions" class="screen">
+  <div class="bar">
+    <button class="ghost" data-go="home">← Back</button>
+    <h2>Country Guesser</h2>
+  </div>
+  <p class="lead">Where do you want to play?</p>
+  <div id="region-list" class="regions"></div>
+</section>
+
+<!-- The game -->
+<section id="game" class="screen">
+  <div class="hud">
+    <button class="ghost" id="quit">← Regions</button>
+    <div class="prompt">
+      <span class="prompt-label" id="prompt-label">Find</span>
+      <span class="prompt-name" id="prompt-name">Press start</span>
+      <span class="tries" id="tries" aria-label="tries left"></span>
+    </div>
+    <div class="stats">
+      <span class="timer" id="timer">0:00</span>
+      <span class="progress" id="progress">0 / 0</span>
+      <span class="tally"><i class="g"></i><b id="n-g">0</b><i class="y"></i><b id="n-y">0</b><i class="r"></i><b id="n-r">0</b></span>
+    </div>
+  </div>
+  <div class="mapwrap" id="mapwrap">
+    <svg id="map" role="img" aria-label="Map"></svg>
+    <div class="zoom">
+      <button id="zin" aria-label="Zoom in">+</button>
+      <button id="zout" aria-label="Zoom out">−</button>
+      <button id="zreset" aria-label="Reset view">⟲</button>
+    </div>
+    <button class="skip" id="skip" hidden>Skip</button>
+    <div class="toast" id="toast" role="status"></div>
+    <div class="overlay peek" id="start-overlay">
+      <div class="card">
+        <h3 id="start-title">Europe</h3>
+        <p id="start-desc"></p>
+        <button class="primary" id="start">Start</button>
+        <p class="rules"><i class="g"></i> first try <i class="y"></i> second try <i class="r"></i> third try or missed. After three misses the answer is shown.</p>
+      </div>
+    </div>
+    <div class="overlay" id="end-overlay" hidden>
+      <div class="card">
+        <h3>Finished</h3>
+        <p class="big" id="end-time"></p>
+        <p id="end-best"></p>
+        <div class="endtally">
+          <span><i class="g"></i><b id="e-g"></b> first try</span>
+          <span><i class="y"></i><b id="e-y"></b> second try</span>
+          <span><i class="r"></i><b id="e-r"></b> third or missed</span>
+        </div>
+        <p id="end-score"></p>
+        <div class="row">
+          <button class="primary" id="again">Play again</button>
+          <button class="ghost" data-go="regions">Pick another region</button>
+        </div>
+      </div>
+    </div>
+    <div class="loading" id="loading">Loading map…</div>
+  </div>
+</section>
+
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "world-fun",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Geography games you play in the browser.",
+  "scripts": {
+    "build:data": "node scripts/build-data.js",
+    "start": "npx --yes serve -l 3000 ."
+  },
+  "devDependencies": {
+    "d3": "7.9.0",
+    "topojson-client": "3.1.0",
+    "world-atlas": "2.0.2",
+    "world-countries": "5.1.0"
+  }
+}
