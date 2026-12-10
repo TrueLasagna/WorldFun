@@ -197,7 +197,6 @@
       $("start-overlay").hidden = false;
       $("end-overlay").hidden = true;
       $("skip").hidden = true;
-      $("prompt-label").textContent = "";
       $("prompt-name").textContent = region.name;
       drawMap();
       updateHud();
@@ -333,17 +332,14 @@
     if (!game) return;
     const done = game.idx >= game.order.length;
     if (game.started && !done) {
-      $("prompt-label").textContent = "Find";
       const tf = byId.get(game.order[game.idx]);
       $("prompt-name").textContent = tf.properties.n;
       $("prompt-flag").src = flagSrc(tf);
       $("prompt-flag").hidden = !flagSrc(tf);
       const nf = byId.get(game.order[game.idx + 1]);
       if (nf && flagSrc(nf)) new Image().src = flagSrc(nf); // preload the next one
-      $("tries").innerHTML = [0, 1, 2].map((i) => `<i class="${i < game.attempts ? "used" : ""}"></i>`).join("");
     } else {
       $("prompt-flag").hidden = true;
-      $("tries").innerHTML = "";
     }
     $("progress").textContent = `${Math.min(game.idx, game.total)} / ${game.total}`;
     let g = 0, y = 0, r = 0;
@@ -378,7 +374,6 @@
     tick();
     game.started = false;
     $("skip").hidden = true;
-    $("prompt-label").textContent = "";
     $("prompt-name").textContent = "All done!";
     updateHud();
     const vals = [...game.results.values()];
