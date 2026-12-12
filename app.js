@@ -2,7 +2,7 @@
   // ---------- Regions ----------
   // Continent views are flat maps fitted to a lon/lat box, with neighbours shown for context.
   const REGIONS = [
-    { id: "world", color: "#ff5c8a", level: "Expert", name: "Whole world", world: true },
+    { id: "world", color: "#ff5c8a", level: "Expert", name: "World", world: true },
     { id: "africa", color: "#ffb03a", level: "Hard", name: "Africa", center: [17, 2], lon: [-20, 52], lat: [-35, 37] },
     { id: "asia", color: "#ff6b5a", level: "Hard", name: "Asia", center: [88, 30], lon: [26, 146], lat: [-10, 55] },
     { id: "europe", color: "#7aa8ff", level: "Medium", name: "Europe", center: [14, 52], lon: [-24, 42], lat: [34, 70] },
