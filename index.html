@@ -2,6 +2,40 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+/* Best scores live in this browser's storage, which is kept per web address.
+   Every Vercel deployment has its own address, so playing there started from
+   zero each time. Send every other address to playterrarum.com and bring the
+   scores saved there along (in the link's #), keeping whichever is better. */
+(function () {
+  var HOME = "playterrarum.com", PREFIX = "worldfun.";
+  var host = location.hostname;
+  try {
+    if (host === HOME || host === "localhost" || host === "127.0.0.1" || host === "") {
+      var m = location.hash.match(/^#scores=(.+)$/);
+      if (!m) return;
+      var data = JSON.parse(decodeURIComponent(atob(decodeURIComponent(m[1]))));
+      Object.keys(data).forEach(function (k) {
+        if (k.indexOf(PREFIX) !== 0) return;
+        var mine = JSON.parse(localStorage.getItem(k) || "null"), theirs = data[k];
+        if (!theirs || typeof theirs.score !== "number") return;
+        if (!mine || theirs.score > mine.score || (theirs.score === mine.score && theirs.time < mine.time)) {
+          localStorage.setItem(k, JSON.stringify(theirs));
+        }
+      });
+      history.replaceState(null, "", location.pathname + location.search);
+    } else if (/\.vercel\.app$/.test(host) || host === "www." + HOME) {
+      var out = {}, n = 0;
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(PREFIX) === 0) { out[k] = JSON.parse(localStorage.getItem(k)); n++; }
+      }
+      var hash = n ? "#scores=" + encodeURIComponent(btoa(encodeURIComponent(JSON.stringify(out)))) : "";
+      location.replace("https://" + HOME + "/" + hash);
+    }
+  } catch (e) { /* storage blocked: just play here */ }
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Terrarum: Geography Games | Map Quiz &amp; Flag Quiz</title>
 <meta name="claude:search" content="Terrarum is a set of geography games you play in the browser. In Country Guesser you click countries on an unlabelled map as they are named; in Flag Guesser you pick the right flag from every flag in a region. Answers turn green, yellow or red depending on how many tries you needed. It is a map and flag quiz in the style of classic country-finding games.">

@@ -38,6 +38,8 @@
     const s = ms / 1000, m = Math.floor(s / 60), r = s - m * 60;
     return `${m}:${(tenths ? r.toFixed(1) : Math.floor(r).toString()).padStart(tenths ? 4 : 2, "0")}`;
   };
+  // Ask the browser to keep saved scores even when it is short on space.
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
@@ -302,12 +304,12 @@
   }
 
   // ---------- Label that follows the mouse ----------
-  // "Click on <country> <flag>" next to the pointer on the map, so you don't
+  // "Click on <country> <flag>" next to the pointer (no flag in Flag Guesser), so you don't
   // have to look up at the top bar. Mouse only; touch screens don't need it.
   let tipX = 0, tipY = 0, tipOver = false;
   function showTip() {
     const tip = $("cursor-tip");
-    const on = tipOver && game && game.started && !game.locked && mode === "map" && game.idx < game.order.length;
+    const on = tipOver && game && game.started && !game.locked && game.idx < game.order.length;
     tip.hidden = !on;
     if (!on) return;
     const box = $("mapwrap").getBoundingClientRect();
@@ -454,7 +456,8 @@
       if (img && img !== old) { old.replaceWith(img); img.id = "prompt-flag"; }
       $("prompt-flag").hidden = mode === "flags" || !img;
       $("tip-name").textContent = tf.properties.n;
-      $("tip-flag").replaceChildren(...(img ? [img.cloneNode()] : []));
+      // No flag in Flag Guesser: it would give the answer away.
+      $("tip-flag").replaceChildren(...(img && mode === "map" ? [img.cloneNode()] : []));
       $("tip-flag").firstChild && $("tip-flag").firstChild.removeAttribute("id");
     } else {
       $("prompt-flag").hidden = true;
