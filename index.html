@@ -11,7 +11,9 @@
   var HOME = "playterrarum.com", PREFIX = "worldfun.";
   var host = location.hostname;
   try {
-    if (host === HOME || host === "localhost" || host === "127.0.0.1" || host === "") {
+    // Vercel may serve the site on www.playterrarum.com or on playterrarum.com
+    // and redirect one to the other, so never redirect between those two here.
+    if (host === HOME || host === "www." + HOME || host === "localhost" || host === "127.0.0.1" || host === "") {
       var m = location.hash.match(/^#scores=(.+)$/);
       if (!m) return;
       var data = JSON.parse(decodeURIComponent(atob(decodeURIComponent(m[1]))));
@@ -24,7 +26,7 @@
         }
       });
       history.replaceState(null, "", location.pathname + location.search);
-    } else if (/\.vercel\.app$/.test(host) || host === "www." + HOME) {
+    } else if (/\.vercel\.app$/.test(host)) {
       var out = {}, n = 0;
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
