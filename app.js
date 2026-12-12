@@ -67,6 +67,19 @@
 
   let toastTimer;
   const flagSrc = (f) => (f && f.properties.f ? `flags/${f.properties.f}.svg` : "");
+  // Decoded flag images, loaded when a round starts so swapping flags is instant.
+  const flagCache = new Map();
+  function flagImg(f) {
+    const src = flagSrc(f);
+    if (!src) return null;
+    let img = flagCache.get(src);
+    if (!img) {
+      img = new Image(); img.alt = ""; img.className = "flag"; img.src = src;
+      img.decode().catch(() => {});
+      flagCache.set(src, img);
+    }
+    return img;
+  }
   function toast(text, kind = "", f = null) {
     const t = $("toast");
     t.textContent = text;
@@ -200,6 +213,7 @@
     ready.then(() => {
       const region = regionById[id];
       const ids = features.filter((f) => inRegion(f, region)).map((f) => f.id);
+      for (const id of ids) flagImg(byId.get(id));
       game = {
         region, order: shuffle(ids.slice()), total: ids.length, idx: 0, attempts: 0,
         results: new Map(), started: false, t0: 0, elapsed: 0, timer: null, locked: false,
@@ -389,10 +403,11 @@
     if (game.started && !done) {
       const tf = byId.get(game.order[game.idx]);
       $("prompt-name").textContent = tf.properties.n;
-      $("prompt-flag").src = flagSrc(tf);
-      $("prompt-flag").hidden = mode === "flags" || !flagSrc(tf);
-      const nf = byId.get(game.order[game.idx + 1]);
-      if (nf && flagSrc(nf)) new Image().src = flagSrc(nf); // preload the next one
+      // Swap in the already-decoded image so the flag changes with the name.
+      const img = flagImg(tf);
+      const old = $("prompt-flag");
+      if (img && img !== old) { old.replaceWith(img); img.id = "prompt-flag"; }
+      $("prompt-flag").hidden = mode === "flags" || !img;
     } else {
       $("prompt-flag").hidden = true;
     }
