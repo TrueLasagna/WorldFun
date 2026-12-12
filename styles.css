@@ -220,7 +220,7 @@ i.g { background: var(--g); } i.y { background: var(--y); } i.r { background: va
 }
 
 /* The start card sits low and leaves the map visible so you can look around first. */
-.overlay.peek { place-items: end center; background: none; backdrop-filter: none; pointer-events: none; padding-bottom: 20px; }
+.overlay.peek { place-items: center; background: none; backdrop-filter: none; pointer-events: none; }
 .overlay.peek .card { pointer-events: auto; padding: 20px 24px; background: #061a2ef2; }
 .overlay.peek .card h3 { font-size: 26px; }
 .overlay.peek .card p { margin: 6px 0 14px; }

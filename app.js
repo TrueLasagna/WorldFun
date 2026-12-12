@@ -239,7 +239,7 @@
         region, order: shuffle(ids.slice()), total: ids.length, idx: 0, attempts: 0,
         results: new Map(), started: false, t0: 0, elapsed: 0, timer: null, locked: false,
       };
-      $("start-title").textContent = region.name;
+      $("start-title").textContent = region.name + (mode === "flags" ? " Flags" : " Map");
       $("start-desc").textContent = `${ids.length} countries. Click Start to get started.`;
       $("start-overlay").hidden = false;
       $("end-overlay").hidden = true;
