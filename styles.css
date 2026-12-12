@@ -267,3 +267,15 @@ i.g { background: var(--g); } i.y { background: var(--y); } i.r { background: va
 .hud-left { display: flex; gap: 8px; flex-wrap: wrap; }
 .hud-left .ghost { font-weight: 800; color: var(--ink); }
 @media (max-width: 700px) { .hud-left .ghost { padding: 9px 12px; } }
+
+/* "Click on <country>" label that follows the mouse on the map */
+.cursor-tip {
+  position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none;
+  display: flex; align-items: center; gap: 10px; white-space: nowrap;
+  padding: 6px 10px; border-radius: 8px;
+  background: #eef3eee8; color: #0b1a2a; font-size: 18px; font-weight: 600;
+  box-shadow: 0 6px 18px -6px #000a;
+}
+.cursor-tip[hidden] { display: none; }
+.cursor-tip b { font-weight: 800; }
+.cursor-tip .flag { height: 24px; box-shadow: 0 0 0 1px #0002; }

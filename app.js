@@ -282,6 +282,30 @@
     zoomLayer.selectAll(".ring").attr("r", function () { return +this.dataset.r / Math.sqrt(k); });
   }
 
+  // ---------- Label that follows the mouse ----------
+  // "Click on <country> <flag>" next to the pointer on the map, so you don't
+  // have to look up at the top bar. Mouse only; touch screens don't need it.
+  let tipX = 0, tipY = 0, tipOver = false;
+  function showTip() {
+    const tip = $("cursor-tip");
+    const on = tipOver && game && game.started && !game.locked && mode === "map" && game.idx < game.order.length;
+    tip.hidden = !on;
+    if (!on) return;
+    const box = $("mapwrap").getBoundingClientRect();
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = tipX + 18, y = tipY + 18;
+    if (x + w > box.width - 8) x = tipX - w - 12; // flip left near the right edge
+    if (y + h > box.height - 8) y = tipY - h - 12; // flip up near the bottom
+    tip.style.transform = `translate(${Math.max(4, x)}px, ${Math.max(4, y)}px)`;
+  }
+  $("mapwrap").addEventListener("pointermove", (ev) => {
+    if (ev.pointerType !== "mouse") return;
+    const box = $("mapwrap").getBoundingClientRect();
+    tipX = ev.clientX - box.left; tipY = ev.clientY - box.top; tipOver = true;
+    showTip();
+  });
+  $("mapwrap").addEventListener("pointerleave", () => { tipOver = false; showTip(); });
+
   // ---------- Flag grid ----------
   function drawFlags() {
     const grid = $("flaggrid");
@@ -367,6 +391,7 @@
     const tf = byId.get(target);
     game.results.set(target, 4);
     game.locked = true;
+    showTip();
     restyle();
     toast(message, "bad", tf);
     const s = shapes(target).classed("reveal", true);
@@ -409,9 +434,13 @@
       const old = $("prompt-flag");
       if (img && img !== old) { old.replaceWith(img); img.id = "prompt-flag"; }
       $("prompt-flag").hidden = mode === "flags" || !img;
+      $("tip-name").textContent = tf.properties.n;
+      $("tip-flag").replaceChildren(...(img ? [img.cloneNode()] : []));
+      $("tip-flag").firstChild && $("tip-flag").firstChild.removeAttribute("id");
     } else {
       $("prompt-flag").hidden = true;
     }
+    showTip();
     $("progress").textContent = `${Math.min(game.idx, game.total)} / ${game.total}`;
     let g = 0, y = 0, r = 0;
     for (const v of game.results.values()) v === 1 ? g++ : v === 2 ? y++ : r++;
