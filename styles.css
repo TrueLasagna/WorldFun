@@ -263,3 +263,6 @@ i.g { background: var(--g); } i.y { background: var(--y); } i.r { background: va
 .fl.reveal { animation: flagpulse .55s ease-in-out 4; z-index: 1; }
 @keyframes flagpulse { 50% { transform: scale(1.12); box-shadow: 0 0 0 4px var(--pink), 0 0 30px var(--pink); } }
 @media (prefers-reduced-motion: reduce) { .fl.wrong, .fl.reveal { animation: none; } .fl { transition: none; } }
+
+.hud-left { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 700px) { .hud-left .ghost { padding: 9px 12px; } }

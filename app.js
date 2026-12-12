@@ -381,10 +381,11 @@
       s.node().scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
     updateHud();
+    const g = game;
     setTimeout(() => {
       s.classed("reveal", false);
       if (ring) ring.remove();
-      if (!game) return;
+      if (game !== g) return; // restarted or left meanwhile
       game.locked = false;
       next();
     }, 2200);
@@ -458,7 +459,8 @@
     $("end-best").textContent = better
       ? (best ? "New personal best!" : "Your first run here. That's the score to beat.")
       : `Personal best: ${best.score} points in ${fmt(best.time)}`;
-    setTimeout(() => { if (game) $("end-overlay").hidden = false; }, 600);
+    const g = game;
+    setTimeout(() => { if (game === g) $("end-overlay").hidden = false; }, 600);
   }
 
   function stopGame() {
@@ -469,6 +471,13 @@
 
   $("quit").addEventListener("click", () => show("regions"));
   $("again").addEventListener("click", () => startRegion(game.region.id));
+  // Start the same region over: new order, clock back to zero.
+  $("restart").addEventListener("click", () => {
+    if (!game) return;
+    const id = game.region.id;
+    stopGame();
+    startRegion(id);
+  });
   $("zin").addEventListener("click", () => svg.transition().duration(250).call(zoom.scaleBy, 1.6));
   $("zout").addEventListener("click", () => svg.transition().duration(250).call(zoom.scaleBy, 1 / 1.6));
   $("zreset").addEventListener("click", () => svg.transition().duration(300).call(zoom.transform, d3.zoomIdentity));
