@@ -6,7 +6,7 @@
     { id: "world", color: "#ff5c8a", level: "Expert", name: "Whole world", world: true },
     { id: "africa", color: "#ffb03a", level: "Hard", name: "Africa", center: [17, 2], lon: [-20, 52], lat: [-35, 37] },
     { id: "asia", color: "#ff6b5a", level: "Hard", name: "Asia", center: [88, 30], lon: [26, 146], lat: [-10, 55] },
-    { id: "europe", color: "#7aa8ff", level: "Medium", name: "Europe", center: [14, 52], lon: [-24, 42], lat: [34, 70] },
+    { id: "europe", color: "#7aa8ff", level: "Medium", name: "Europe", flat: true, center: [14, 52], lon: [-24, 42], lat: [34, 70] },
     { id: "north-america", color: "#c08bff", level: "Medium", name: "North America", center: [-98, 42], lon: [-168, -55], lat: [8, 72] },
     { id: "south-america", color: "#3fd8a8", level: "Easy", name: "South America", center: [-60, -21], lon: [-82, -34], lat: [-55, 12] },
     { id: "oceania", color: "#4fd4ff", level: "Easy", name: "Oceania", center: [158, -18], lon: [112, 192], lat: [-47, 10] },
@@ -21,6 +21,15 @@
     const [x0, x1] = region.lon, [y0, y1] = region.lat;
     for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) {
       pts.push([x0 + ((x1 - x0) * i) / 8, y0 + ((y1 - y0) * j) / 8]);
+    }
+    // Flat map: straight lines of latitude and longitude.
+    if (region.flat) {
+      // Equirectangular with its standard parallel at the region's middle: shapes
+      // keep their true proportions there, and the far north is not blown up.
+      const k = Math.cos((region.center[1] * Math.PI) / 180);
+      return d3.geoProjection((x, y) => [x * k, y])
+        .rotate([-region.center[0], 0])
+        .fitExtent([[pad, pad], [w - pad, h - pad]], { type: "MultiPoint", coordinates: pts });
     }
     return d3.geoAzimuthalEqualArea()
       .rotate([-region.center[0], -region.center[1]])
