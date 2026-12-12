@@ -5,6 +5,7 @@
   "description": "Geography games you play in the browser.",
   "scripts": {
     "build:data": "node scripts/build-data.js",
+    "build:icon": "node scripts/build-icon.mjs",
     "start": "npx --yes serve -l 3000 ."
   },
   "devDependencies": {
