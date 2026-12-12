@@ -86,3 +86,31 @@ for (const g of geometries) {
   if (!fs.existsSync(src)) { console.warn("no flag for", g.properties.n); continue; }
   fs.copyFileSync(src, path.join(flagDir, g.properties.f + ".svg"));
 }
+
+// Light 1:110m world for the spinning globes, each country tagged with a
+// rough land-cover class so the globe can be drawn in natural Earth colours.
+{
+  const g110 = JSON.parse(JSON.stringify(require("world-atlas/countries-110m.json")));
+  const ICE = new Set(["ATA", "GRL"]);
+  const DESERT = new Set([
+    "EGY", "LBY", "DZA", "MRT", "MLI", "NER", "TCD", "SDN", "ESH", "SAU", "YEM", "OMN", "ARE", "QAT", "KWT",
+    "IRQ", "JOR", "SYR", "IRN", "AFG", "PAK", "TKM", "UZB", "KAZ", "MNG", "AUS", "NAM", "BWA", "ISR", "PSE",
+  ]);
+  const DRY = new Set(["MAR", "TUN", "SOM", "ETH", "ERI", "DJI", "KEN", "ZAF", "LSO", "TUR", "ARM", "AZE", "KGZ", "TJK", "MEX"]);
+  const BOREAL = new Set(["RUS", "CAN", "NOR", "SWE", "FIN", "ISL", "EST", "LVA"]);
+  for (const geom of g110.objects.countries.geometries) {
+    const c = geom.id ? byNum[geom.id] : null;
+    const a3 = c ? c.cca3 : "";
+    const lat = c && c.latlng ? c.latlng[0] : 0;
+    let t = "green";
+    if (ICE.has(a3)) t = "ice";
+    else if (DESERT.has(a3)) t = "desert";
+    else if (DRY.has(a3)) t = "dry";
+    else if (BOREAL.has(a3)) t = "boreal";
+    else if (Math.abs(lat) < 15) t = "tropic";
+    geom.properties = { t };
+    delete geom.id;
+  }
+  delete g110.objects.land;
+  fs.writeFileSync(path.join(root, "data/globe.json"), JSON.stringify(g110));
+}

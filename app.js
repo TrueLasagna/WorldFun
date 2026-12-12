@@ -106,19 +106,31 @@
     .catch(() => { $("loading").textContent = "Could not load the map. Refresh to try again."; });
 
   // ---------- Spinning globe ----------
+  // A light 1:110m world, so a full redraw each frame stays smooth.
+  const EARTH = { tropic: "#2e6b2c", green: "#4c8a3b", boreal: "#3d6a3f", dry: "#a39463", desert: "#d4b47a", ice: "#f1f4f6" };
+  const globeReady = fetch("data/globe.json").then((r) => r.json()).then((topo) => {
+    const groups = {};
+    for (const f of topojson.feature(topo, topo.objects.countries).features) {
+      (groups[f.properties.t] ||= []).push(f);
+    }
+    return Object.entries(groups).map(([t, fs]) => ({ t, geo: { type: "FeatureCollection", features: fs } }));
+  });
+
   // Draws an orthographic globe on a canvas and turns it slowly while it is on screen.
-  function makeGlobe(canvas, color) {
+  // With no colour it uses natural Earth colours; with one, all land takes that colour.
+  function makeGlobe(canvas, tint) {
     const ctx = canvas.getContext("2d");
-    const proj = d3.geoOrthographic().clipAngle(90);
+    const proj = d3.geoOrthographic().clipAngle(90).precision(0.6);
     const path = d3.geoPath(proj, ctx);
     const grat = d3.geoGraticule10();
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let raf = 0, lon = -20, last = 0, size = 0, dpr = 1;
+    const glowColor = tint || "#8fd3ff";
+    let land = [], raf = 0, lon = 75, last = 0, size = 0, dpr = 1;
     function resize() {
       const r = canvas.getBoundingClientRect();
       dpr = Math.min(2, window.devicePixelRatio || 1);
       size = Math.min(r.width, r.height);
-      canvas.width = r.width * dpr; canvas.height = r.height * dpr;
+      canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
       proj.scale(size / 2 / 1.14).translate([r.width / 2, r.height / 2]);
     }
     function draw() {
@@ -128,21 +140,28 @@
       ctx.clearRect(0, 0, w, h);
       proj.rotate([lon, -18]);
       const [cx, cy] = proj.translate(), r = proj.scale();
-      const glow = ctx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 1.12);
-      glow.addColorStop(0, color + "55"); glow.addColorStop(1, color + "00");
-      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, cy, r * 1.12, 0, 7); ctx.fill();
-      const sea = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
-      sea.addColorStop(0, "#1c5a8c"); sea.addColorStop(1, "#071d33");
+      // Atmosphere
+      const glow = ctx.createRadialGradient(cx, cy, r * 0.92, cx, cy, r * 1.13);
+      glow.addColorStop(0, glowColor + "66"); glow.addColorStop(1, glowColor + "00");
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, cy, r * 1.13, 0, 7); ctx.fill();
+      // Ocean
+      const sea = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.05, cx, cy, r);
+      sea.addColorStop(0, "#3b8fd4"); sea.addColorStop(0.55, "#145aa0"); sea.addColorStop(1, "#08295a");
       ctx.fillStyle = sea; ctx.beginPath(); path({ type: "Sphere" }); ctx.fill();
-      ctx.strokeStyle = "#ffffff14"; ctx.lineWidth = 0.7; ctx.beginPath(); path(grat); ctx.stroke();
-      ctx.fillStyle = color; ctx.beginPath(); for (const f of features) path(f); ctx.fill();
-      ctx.strokeStyle = "#0a254099"; ctx.lineWidth = 0.5; ctx.stroke();
+      if (tint) { ctx.strokeStyle = "#ffffff14"; ctx.lineWidth = 0.7; ctx.beginPath(); path(grat); ctx.stroke(); }
+      // Land, one fill per land-cover colour
+      for (const g of land) {
+        ctx.fillStyle = tint || EARTH[g.t] || EARTH.green;
+        ctx.beginPath(); path(g.geo); ctx.fill();
+      }
+      // Sunlight from the upper left, darker toward the edge
       const shine = ctx.createRadialGradient(cx - r * 0.4, cy - r * 0.45, 0, cx, cy, r);
-      shine.addColorStop(0, "#ffffff30"); shine.addColorStop(0.5, "#ffffff00"); shine.addColorStop(1, "#00000055");
+      shine.addColorStop(0, "#ffffff38"); shine.addColorStop(0.45, "#ffffff00"); shine.addColorStop(1, "#00061866");
       ctx.fillStyle = shine; ctx.beginPath(); path({ type: "Sphere" }); ctx.fill();
     }
     function frame(t) {
-      if (last) lon += (t - last) * 0.012;
+      // Cap the step so a dropped frame or a background tab doesn't make it jump.
+      if (last) lon += Math.min(t - last, 50) * 0.01;
       last = t; draw();
       raf = requestAnimationFrame(frame);
     }
@@ -151,9 +170,9 @@
       if (e.isIntersecting && !still) raf = requestAnimationFrame(frame); else if (e.isIntersecting) draw();
     });
     const ro = new ResizeObserver(() => { resize(); draw(); });
-    ready.then(() => { resize(); draw(); io.observe(canvas); ro.observe(canvas); });
+    globeReady.then((l) => { land = l; resize(); draw(); io.observe(canvas); ro.observe(canvas); });
   }
-  makeGlobe($("hero-globe"), "#efe6cf");
+  makeGlobe($("hero-globe"));
 
   // ---------- Region picker ----------
   function renderRegions() {
