@@ -355,9 +355,9 @@
     const w = box.width - 32, h = box.height - 32;
     let best = 48;
     for (let fw = 260; fw >= 48; fw -= 2) {
-      const cols = Math.max(1, Math.floor((w + 18) / (fw + 18)));
+      const cols = Math.max(1, Math.floor((w + 36) / (fw + 36)));
       const rows = Math.ceil(n / cols);
-      if (rows * (fw * 0.75 + 18) <= h) { best = fw; break; }
+      if (rows * (fw * 0.75 + 36) <= h) { best = fw; break; }
     }
     grid.style.setProperty("--fw", best + "px");
   }
