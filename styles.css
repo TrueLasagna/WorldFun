@@ -265,4 +265,5 @@ i.g { background: var(--g); } i.y { background: var(--y); } i.r { background: va
 @media (prefers-reduced-motion: reduce) { .fl.wrong, .fl.reveal { animation: none; } .fl { transition: none; } }
 
 .hud-left { display: flex; gap: 8px; flex-wrap: wrap; }
+.hud-left .ghost { font-weight: 800; color: var(--ink); }
 @media (max-width: 700px) { .hud-left .ghost { padding: 9px 12px; } }
