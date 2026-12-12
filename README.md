@@ -1,4 +1,6 @@
-# World Fun
+# Terrarum
+
+Play at https://playterrarum.com
 
 Geography games that run in the browser. No build step: it's a static site.
 
