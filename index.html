@@ -123,6 +123,11 @@
     <canvas id="hero-globe" class="hero-globe" aria-hidden="true"></canvas>
   </header>
   <div class="modes">
+    <button class="mode daily-mode" id="daily-open">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="12" width="48" height="44" rx="7"/><path d="M8 24h48M20 6v12M44 6v12"/><path class="pin" d="M32 30c-5 0-8 3.6-8 7.6 0 5.6 8 12.4 8 12.4s8-6.8 8-12.4c0-4-3-7.6-8-7.6zm0 10.6a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>
+      <span class="mode-name">Daily Challenge <span class="daily-no" id="daily-no"></span></span>
+      <span class="mode-desc" id="daily-desc">8 countries, one try a day. Type the name of each highlighted country.</span>
+    </button>
     <button class="mode" data-mode="map">
       <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26"/><ellipse cx="32" cy="32" rx="11" ry="26"/><path d="M32 6v52M6 32h52M9.5 19h45M9.5 45h45"/></svg>
       <span class="mode-name">Country Guesser</span>
@@ -174,6 +179,66 @@
 </section>
 
 <!-- The game -->
+<!-- Daily Challenge: 8 highlighted countries, type each name, once per day -->
+<section id="daily" class="screen">
+  <div class="hud">
+    <div class="hud-left"><button class="ghost" data-go="home">← Home</button></div>
+    <div class="prompt daily-prompt">
+      <span class="prompt-name" id="d-title">Daily Challenge</span>
+      <span class="prompt-label" id="d-step"></span>
+    </div>
+    <div class="d-dots" id="d-dots" aria-hidden="true"></div>
+  </div>
+  <div class="mapwrap" id="d-wrap">
+    <svg id="dmap" role="img" aria-label="Map with one country highlighted"></svg>
+    <div class="toast" id="d-toast" role="status" aria-live="polite"></div>
+    <div class="zoom">
+      <button id="d-zin" aria-label="Zoom in">+</button>
+      <button id="d-zout" aria-label="Zoom out">−</button>
+      <button id="d-zreset" aria-label="Reset view">⟲</button>
+    </div>
+    <form class="d-panel" id="d-form" autocomplete="off">
+      <div class="d-guesses" id="d-guesses"></div>
+      <div class="d-answer" id="d-answer" hidden></div>
+      <div class="d-inputrow" id="d-inputrow">
+        <div class="d-field">
+          <ul class="d-sugg" id="d-sugg" role="listbox" hidden></ul>
+          <input id="d-input" type="text" placeholder="Type a country…" aria-label="Your answer"
+                 autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go"
+                 role="combobox" aria-controls="d-sugg" aria-expanded="false">
+        </div>
+        <button class="primary" id="d-guess" type="submit">Guess</button>
+      </div>
+      <div class="d-meta" id="d-meta">
+        <span id="d-left">3 guesses left</span>
+        <button type="button" class="linkish" id="d-giveup">I don't know</button>
+      </div>
+      <button type="button" class="primary d-next" id="d-next" hidden>Next country →</button>
+    </form>
+    <div class="overlay d-end" id="d-end" hidden>
+      <div class="card">
+        <p class="d-kicker" id="d-end-no">Daily Challenge</p>
+        <p class="big" id="d-end-score"></p>
+        <p class="d-emoji" id="d-end-emoji"></p>
+        <p id="d-end-msg"></p>
+        <div class="row">
+          <button class="primary" id="d-share">Share result</button>
+          <button class="ghost" data-go="home">Home</button>
+        </div>
+        <p class="d-next-in">Next challenge in <b id="d-countdown">--:--:--</b></p>
+        <div class="d-stats">
+          <div><b id="d-st-played">0</b><span>Played</span></div>
+          <div><b id="d-st-avg">0</b><span>Average</span></div>
+          <div><b id="d-st-streak">0</b><span>Streak</span></div>
+          <div><b id="d-st-best">0</b><span>Best streak</span></div>
+        </div>
+        <ul class="review-list d-list" id="d-end-list"></ul>
+      </div>
+    </div>
+    <div class="loading" id="d-loading">Loading map…</div>
+  </div>
+</section>
+
 <section id="game" class="screen">
   <div class="hud">
     <div class="hud-left">

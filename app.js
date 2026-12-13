@@ -53,6 +53,8 @@
     document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === id));
     if (id !== "game") stopGame();
     if (id === "regions") renderRegions();
+    if (id === "home") updateDailyCard();
+    if (id !== "daily") clearInterval(dailyClock);
     window.scrollTo(0, 0);
   }
   document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => show(b.dataset.go)));
@@ -82,8 +84,8 @@
     }
     return img;
   }
-  function toast(text, kind = "", f = null) {
-    const t = $("toast");
+  function toast(text, kind = "", f = null, el = null) {
+    const t = el || $("toast");
     t.textContent = text;
     if (flagSrc(f)) {
       const img = new Image(); img.className = "flag"; img.alt = ""; img.src = flagSrc(f);
@@ -602,4 +604,397 @@
       }
     }, 150);
   }).observe($("mapwrap"));
+
+  // ---------- Daily Challenge ----------
+  // Eight countries a day, the same for everyone on the same date. Each one is
+  // highlighted on a map and the player types its name, with three guesses.
+  // Progress is saved as you go, so it can only be played once per day.
+  const DAILY_LAUNCH = Date.UTC(2026, 11, 13); // challenge #1
+  const DAILY_COUNT = 8, DAILY_TRIES = 3;
+  const DAILY_KEY = "worldfun.daily", DAILY_STATS = "worldfun.daily.stats";
+  const DAILY_EMOJI = { 1: "🟩", 2: "🟨", 3: "🟧", 4: "🟥" };
+  const DAILY_TAG = { 1: "1st try", 2: "2nd try", 3: "3rd try", 4: "Missed" };
+  let daily = null, dailyClock = null, dailyIndex = null, dailyDims = { w: 0, h: 0 };
+
+  function today(now = new Date()) {
+    const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+    const date = `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    return { date, no: Math.round((Date.UTC(y, m, d) - DAILY_LAUNCH) / 864e5) + 1 };
+  }
+  // Seeded random numbers, so a date always gives the same countries.
+  function seeded(str) {
+    let h = 1779033703 ^ str.length;
+    for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+    let a = h >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  // Countries big enough to see (2,000 km² and up), at most 3 from one continent.
+  function dailyCountries(date) {
+    const rand = seeded("terrarum-daily-" + date);
+    const pool = features.filter((f) => f.properties.p && d3.geoArea(f) * 6371 * 6371 >= 2000).map((f) => f.id).sort();
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const picked = [], perCont = {};
+    for (const id of pool) {
+      const c = byId.get(id).properties.c;
+      if ((perCont[c] || 0) >= 3) continue;
+      perCont[c] = (perCont[c] || 0) + 1;
+      picked.push(id);
+      if (picked.length === DAILY_COUNT) break;
+    }
+    return picked;
+  }
+
+  // ---- Typed answers: names, other names, and suggestions ----
+  const norm = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim().replace(/^the /, "");
+  const aliasesReady = fetch("data/aliases.json").then((r) => r.json()).catch(() => ({}));
+  function buildIndex(aliases) {
+    const list = [];
+    for (const f of features) {
+      if (!f.properties.p) continue;
+      list.push({ key: norm(f.properties.n), label: f.properties.n, id: f.id });
+      for (const a of aliases[f.id] || []) list.push({ key: norm(a), label: f.properties.n, id: f.id, alias: a });
+    }
+    return list;
+  }
+  // Every country the text names exactly ("Congo" names two).
+  function resolve(text) {
+    const q = norm(text);
+    return q ? [...new Set(dailyIndex.filter((e) => e.key === q).map((e) => e.id))] : [];
+  }
+  function suggest(text) {
+    const q = norm(text);
+    if (!q) return [];
+    const best = new Map();
+    for (const e of dailyIndex) {
+      let rank;
+      if (e.key === q) rank = 0;
+      else if (e.key.startsWith(q)) rank = 1;
+      else if (e.key.includes(" " + q)) rank = 2;
+      else if (q.length > 2 && !e.alias && e.key.includes(q)) rank = 3;
+      else continue;
+      if (e.alias) rank += 0.5;
+      const cur = best.get(e.id);
+      if (!cur || rank < cur.rank) best.set(e.id, { ...e, rank });
+    }
+    return [...best.values()].sort((a, b) => a.rank - b.rank || a.label.localeCompare(b.label)).slice(0, 6);
+  }
+
+  // ---- Saved state ----
+  function loadDaily() {
+    const t = today();
+    const saved = store.get(DAILY_KEY);
+    if (saved && saved.date === t.date && Array.isArray(saved.ids)) return saved;
+    return { date: t.date, no: t.no, ids: dailyCountries(t.date), idx: 0, guesses: [], results: [], done: false };
+  }
+  const saveDaily = () => store.set(DAILY_KEY, daily);
+  const dailyScore = (d) => d.results.reduce((s, r) => s + (r === 1 ? 3 : r === 2 ? 2 : r === 3 ? 1 : 0), 0);
+
+  function updateDailyCard() {
+    const t = today();
+    $("daily-no").textContent = `#${t.no}`;
+    const saved = store.get(DAILY_KEY);
+    const card = $("daily-open");
+    card.classList.remove("played");
+    if (saved && saved.date === t.date && saved.done) {
+      card.classList.add("played");
+      $("daily-desc").textContent = `Done today: ${dailyScore(saved)} of ${DAILY_COUNT * 3} points. See your result, or come back tomorrow for a new one.`;
+    } else if (saved && saved.date === t.date && saved.results.length) {
+      $("daily-desc").textContent = `In progress: ${saved.results.filter((r) => r).length} of ${DAILY_COUNT} done. Pick up where you left off.`;
+    } else {
+      $("daily-desc").textContent = `${DAILY_COUNT} countries, one go a day. Type the name of each highlighted country.`;
+    }
+  }
+
+  function openDaily() {
+    show("daily");
+    Promise.all([ready, aliasesReady]).then(([, aliases]) => {
+      $("d-loading").hidden = true;
+      if (!dailyIndex) dailyIndex = buildIndex(aliases);
+      daily = loadDaily();
+      if (daily.done) { drawDaily(); renderDailyEnd(); } else renderDailyStep();
+    });
+  }
+  $("daily-open").addEventListener("click", openDaily);
+
+  // ---- The map ----
+  const dsvg = d3.select("#dmap");
+  const dLayer = dsvg.append("g");
+  const dzoom = d3.zoom().scaleExtent([0.5, 16]).clickDistance(6).on("zoom", (ev) => dLayer.attr("transform", ev.transform));
+  dsvg.call(dzoom);
+  function mainPart(f) {
+    if (f.geometry.type !== "MultiPolygon") return f;
+    let best = null, area = -1;
+    for (const coordinates of f.geometry.coordinates) {
+      const g = { type: "Polygon", coordinates };
+      const a = d3.geoArea(g);
+      if (a > area) { area = a; best = g; }
+    }
+    return best;
+  }
+  function drawDaily() {
+    const box = $("d-wrap").getBoundingClientRect();
+    const w = Math.max(300, Math.round(box.width)), h = Math.max(300, Math.round(box.height));
+    dailyDims = { w, h };
+    dsvg.attr("viewBox", `0 0 ${w} ${h}`);
+    const i = Math.min(daily.idx, daily.ids.length - 1);
+    const target = byId.get(daily.ids[i]);
+    const main = mainPart(target);
+    const [lon, lat] = d3.geoCentroid(main);
+    const k = Math.cos((Math.max(-70, Math.min(70, lat)) * Math.PI) / 180);
+    const proj = d3.geoProjection((x, y) => [x * k, y]).rotate([-lon, 0]).precision(0.3);
+    const path = d3.geoPath(proj);
+    // Fit the country into the middle of the space above the answer panel,
+    // but always show at least ~14° of longitude so small countries have neighbours.
+    const panel = daily.done ? 0 : $("d-form").offsetHeight + 24;
+    const top = 8, ah = Math.max(140, h - panel - top);
+    proj.fitExtent([[w * 0.3, top + ah * 0.24], [w * 0.7, top + ah * 0.76]], main);
+    const scale = Math.min(proj.scale(), w / (k * 14 * Math.PI / 180));
+    proj.scale(scale).translate([0, 0]);
+    const [[x0, y0], [x1, y1]] = path.bounds(main);
+    proj.translate([w / 2 - (x0 + x1) / 2, top + ah / 2 - (y0 + y1) / 2]);
+
+    dLayer.selectAll("*").remove();
+    dLayer.append("path").attr("class", "graticule").attr("d", path(d3.geoGraticule10()));
+    const guessed = new Set(daily.guesses[i] || []);
+    const r = daily.results[i];
+    dLayer.append("g").selectAll("path").data(features).join("path")
+      .attr("d", path)
+      .attr("class", (f) => {
+        if (f.id === target.id) return "c target" + (r ? " s" + Math.min(r, 4) : "");
+        return "c" + (guessed.has(f.id) ? " guessed" : "");
+      });
+    // Small countries get a ring so they can be spotted.
+    if (path.area(target) < 400) {
+      const [[a0, b0], [a1, b1]] = path.bounds(target);
+      dLayer.append("circle").attr("class", "ring")
+        .attr("cx", (a0 + a1) / 2).attr("cy", (b0 + b1) / 2)
+        .attr("r", Math.max(18, Math.hypot(a1 - a0, b1 - b0) / 2 + 12));
+    }
+    dsvg.call(dzoom.transform, d3.zoomIdentity);
+  }
+  $("d-zin").addEventListener("click", () => dsvg.transition().duration(250).call(dzoom.scaleBy, 1.6));
+  $("d-zout").addEventListener("click", () => dsvg.transition().duration(250).call(dzoom.scaleBy, 1 / 1.6));
+  $("d-zreset").addEventListener("click", () => dsvg.transition().duration(300).call(dzoom.transform, d3.zoomIdentity));
+
+  // ---- One country at a time ----
+  function renderDots() {
+    $("d-dots").replaceChildren(...daily.ids.map((id, n) => {
+      const dot = document.createElement("i");
+      const r = daily.results[n];
+      dot.className = r ? "r" + r : n === daily.idx ? "now" : "";
+      return dot;
+    }));
+  }
+  function flagChip(f) {
+    const img = new Image(); img.alt = ""; img.className = "flag"; img.src = flagSrc(f);
+    return img;
+  }
+  function renderDailyStep() {
+    $("d-end").hidden = true;
+    $("d-form").hidden = false;
+    const i = daily.idx, target = byId.get(daily.ids[i]);
+    const g = daily.guesses[i] || [];
+    const r = daily.results[i];
+    $("d-title").textContent = `Daily Challenge #${daily.no}`;
+    $("d-step").textContent = `Country ${i + 1} of ${DAILY_COUNT}`;
+    renderDots();
+    $("d-guesses").replaceChildren(...g.filter((id) => id !== target.id).map((id) => {
+      const c = document.createElement("span");
+      c.className = "d-chip";
+      c.textContent = "✗ " + byId.get(id).properties.n;
+      return c;
+    }));
+    const answered = !!r;
+    $("d-inputrow").hidden = answered;
+    $("d-meta").hidden = answered;
+    $("d-next").hidden = !answered;
+    $("d-answer").hidden = !answered;
+    if (answered) {
+      const ok = r < 4;
+      $("d-answer").className = "d-answer " + (ok ? "ok" : "bad");
+      const label = document.createElement("span");
+      label.textContent = ok ? (r === 1 ? "Correct, first try! " : "Correct! ") : "It was ";
+      const name = document.createElement("b"); name.textContent = target.properties.n;
+      $("d-answer").replaceChildren(label, flagChip(target), name);
+      $("d-next").textContent = i + 1 >= DAILY_COUNT ? "See your results →" : "Next country →";
+    } else {
+      const left = DAILY_TRIES - g.length;
+      $("d-left").textContent = `${left} ${left === 1 ? "guess" : "guesses"} left` +
+        (g.length >= 2 ? ` · Hint: starts with “${target.properties.n[0]}”` : "");
+      $("d-input").value = "";
+      closeSugg();
+    }
+    drawDaily();
+    if (answered) $("d-next").focus({ preventScroll: true });
+    else if (matchMedia("(pointer: fine)").matches) $("d-input").focus({ preventScroll: true });
+  }
+
+  function guess(ids) {
+    const i = daily.idx, target = daily.ids[i];
+    if (daily.results[i]) return;
+    const g = (daily.guesses[i] ||= []);
+    const id = ids.includes(target) ? target : ids[0];
+    if (g.includes(id)) { toast(`You already guessed ${byId.get(id).properties.n}`, "bad", null, $("d-toast")); return; }
+    g.push(id);
+    if (id === target) daily.results[i] = g.length;
+    else if (g.length >= DAILY_TRIES) daily.results[i] = 4;
+    else toast(`Not ${byId.get(id).properties.n}`, "bad", null, $("d-toast"));
+    saveDaily();
+    renderDailyStep();
+  }
+  $("d-giveup").addEventListener("click", () => {
+    if (!daily || daily.results[daily.idx]) return;
+    daily.results[daily.idx] = 4;
+    saveDaily();
+    renderDailyStep();
+  });
+  $("d-next").addEventListener("click", () => {
+    daily.idx++;
+    if (daily.idx >= DAILY_COUNT) { daily.idx = DAILY_COUNT - 1; finishDaily(); return; }
+    saveDaily();
+    renderDailyStep();
+  });
+
+  // ---- Suggestions under the text box ----
+  let sugg = [], suggAt = 0;
+  function closeSugg() { sugg = []; $("d-sugg").hidden = true; $("d-input").setAttribute("aria-expanded", "false"); }
+  function renderSugg() {
+    const ul = $("d-sugg");
+    if (!sugg.length) { closeSugg(); return; }
+    ul.replaceChildren(...sugg.map((e, n) => {
+      const li = document.createElement("li");
+      li.setAttribute("role", "option");
+      li.className = n === suggAt ? "on" : "";
+      li.textContent = e.label;
+      if (e.alias && e.rank >= 0.5) {
+        const small = document.createElement("small"); small.textContent = e.alias;
+        li.append(small);
+      }
+      li.addEventListener("pointerdown", (ev) => { ev.preventDefault(); guess([e.id]); });
+      return li;
+    }));
+    ul.hidden = false;
+    $("d-input").setAttribute("aria-expanded", "true");
+  }
+  $("d-input").addEventListener("input", () => { sugg = suggest($("d-input").value); suggAt = 0; renderSugg(); });
+  $("d-input").addEventListener("keydown", (ev) => {
+    if (!sugg.length) return;
+    if (ev.key === "ArrowDown") { suggAt = (suggAt + 1) % sugg.length; renderSugg(); ev.preventDefault(); }
+    else if (ev.key === "ArrowUp") { suggAt = (suggAt - 1 + sugg.length) % sugg.length; renderSugg(); ev.preventDefault(); }
+    else if (ev.key === "Escape") closeSugg();
+  });
+  $("d-input").addEventListener("blur", () => setTimeout(closeSugg, 100));
+  $("d-form").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    if (!daily || daily.results[daily.idx]) return;
+    const text = $("d-input").value;
+    if (sugg.length) { guess([sugg[suggAt].id]); return; }
+    const ids = resolve(text);
+    if (ids.length) { guess(ids); return; }
+    const s = suggest(text);
+    if (s.length === 1) { guess([s[0].id]); return; }
+    toast(text.trim() ? "Pick a country from the list" : "Type a country name", "bad", null, $("d-toast"));
+    $("d-input").focus();
+  });
+
+  // ---- Results ----
+  function finishDaily() {
+    if (!daily.done) {
+      daily.done = true;
+      const st = store.get(DAILY_STATS) || { played: 0, points: 0, streak: 0, best: 0, lastNo: 0 };
+      st.played++;
+      st.points += dailyScore(daily);
+      st.streak = st.lastNo === daily.no - 1 ? st.streak + 1 : 1;
+      st.best = Math.max(st.best, st.streak);
+      st.lastNo = daily.no;
+      store.set(DAILY_STATS, st);
+    }
+    saveDaily();
+    renderDots();
+    $("d-step").textContent = "Finished";
+    drawDaily();
+    renderDailyEnd();
+  }
+  function shareText() {
+    const emoji = daily.results.map((r) => DAILY_EMOJI[r] || "⬜").join("");
+    return `Terrarum Daily #${daily.no} 🌍 ${dailyScore(daily)}/${DAILY_COUNT * 3}\n${emoji}\nhttps://www.playterrarum.com/#daily`;
+  }
+  function renderDailyEnd() {
+    $("d-form").hidden = true;
+    $("d-title").textContent = `Daily Challenge #${daily.no}`;
+    $("d-step").textContent = "Finished";
+    renderDots();
+    const score = dailyScore(daily), max = DAILY_COUNT * 3;
+    const dateLabel = new Date(daily.date + "T12:00").toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
+    $("d-end-no").textContent = `Daily Challenge #${daily.no} · ${dateLabel}`;
+    $("d-end-score").textContent = `${score} / ${max}`;
+    $("d-end-emoji").textContent = daily.results.map((r) => DAILY_EMOJI[r] || "⬜").join("");
+    $("d-end-msg").textContent = score === max ? "Perfect! Every country on the first try."
+      : score >= 18 ? "Great geography. Well played!"
+      : score >= 12 ? "Nice work. See you tomorrow."
+      : "A tough one today. Try again tomorrow.";
+    $("d-end-list").replaceChildren(...daily.ids.map((id, n) => {
+      const f = byId.get(id), r = daily.results[n] || 4;
+      const li = document.createElement("li");
+      li.className = "rv s" + r;
+      const text = document.createElement("span"); text.className = "rv-text";
+      const name = document.createElement("b"); name.textContent = f.properties.n;
+      text.append(name);
+      const wrong = (daily.guesses[n] || []).filter((g) => g !== id).map((g) => byId.get(g).properties.n);
+      if (wrong.length) { const sub = document.createElement("small"); sub.textContent = "You guessed " + wrong.join(", "); text.append(sub); }
+      const tag = document.createElement("span"); tag.className = "rv-tag"; tag.textContent = DAILY_TAG[r];
+      li.append(flagChip(f), text, tag);
+      return li;
+    }));
+    const st = store.get(DAILY_STATS) || { played: 0, points: 0, streak: 0, best: 0 };
+    $("d-st-played").textContent = st.played;
+    $("d-st-avg").textContent = st.played ? Math.round(st.points / st.played) : 0;
+    $("d-st-streak").textContent = st.streak;
+    $("d-st-best").textContent = st.best;
+    $("d-share").textContent = "Share result";
+    $("d-end").hidden = false;
+    startCountdown();
+  }
+  $("d-share").addEventListener("click", async () => {
+    const text = shareText();
+    const done = (label) => { $("d-share").textContent = label; setTimeout(() => ($("d-share").textContent = "Share result"), 2000); };
+    try {
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) { await navigator.share({ text }); return; }
+      await navigator.clipboard.writeText(text);
+      done("Copied! Paste it anywhere");
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+      const ta = document.createElement("textarea");
+      ta.value = text; document.body.append(ta); ta.select();
+      try { document.execCommand("copy"); done("Copied! Paste it anywhere"); } catch { done("Couldn't copy"); }
+      ta.remove();
+    }
+  });
+  function startCountdown() {
+    clearInterval(dailyClock);
+    const tickDaily = () => {
+      const now = new Date();
+      const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const s = Math.max(0, Math.round((next - now) / 1000));
+      $("d-countdown").textContent = [s / 3600, (s % 3600) / 60, s % 60].map((v) => String(Math.floor(v)).padStart(2, "0")).join(":");
+      if (today().date !== daily.date) { clearInterval(dailyClock); openDaily(); }
+    };
+    tickDaily();
+    dailyClock = setInterval(tickDaily, 1000);
+  }
+
+  new ResizeObserver(() => {
+    if (!daily || !$("daily").classList.contains("active")) return;
+    const box = $("d-wrap").getBoundingClientRect();
+    if (Math.abs(box.width - dailyDims.w) > 2 || Math.abs(box.height - dailyDims.h) > 2) drawDaily();
+  }).observe($("d-wrap"));
+
+  updateDailyCard();
+  if (location.hash === "#daily") openDaily();
 }
