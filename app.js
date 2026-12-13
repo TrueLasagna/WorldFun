@@ -176,7 +176,6 @@
     const ro = new ResizeObserver(() => { resize(); draw(); });
     globeReady.then((l) => { land = l; resize(); draw(); io.observe(canvas); ro.observe(canvas); });
   }
-  makeGlobe($("hero-globe"));
 
   // ---------- Region picker ----------
   function renderRegions() {
@@ -699,15 +698,22 @@
     const t = today();
     $("daily-no").textContent = `#${t.no}`;
     const saved = store.get(DAILY_KEY);
+    $("nav-daily-no").textContent = `#${t.no}`;
     const card = $("daily-open");
     card.classList.remove("played");
     if (saved && saved.date === t.date && saved.done) {
       card.classList.add("played");
-      $("daily-desc").textContent = `Done today: ${dailyScore(saved)} of ${DAILY_COUNT * 3} points. See your result, or come back tomorrow for a new one.`;
+      $("daily-desc").textContent = `You scored ${dailyScore(saved)} of ${DAILY_COUNT * 3} today. Tap to see your result and share it.`;
+      $("daily-status").textContent = `Done ✓ ${dailyScore(saved)}/${DAILY_COUNT * 3}`;
+      $("cta-daily").textContent = "See today's result";
     } else if (saved && saved.date === t.date && saved.results.length) {
-      $("daily-desc").textContent = `In progress: ${saved.results.filter((r) => r).length} of ${DAILY_COUNT} done. Pick up where you left off.`;
+      $("daily-desc").textContent = `${saved.results.filter((r) => r).length} of ${DAILY_COUNT} done. Pick up where you left off.`;
+      $("daily-status").textContent = "Continue →";
+      $("cta-daily").textContent = "Continue today's challenge";
     } else {
-      $("daily-desc").textContent = `${DAILY_COUNT} countries, one go a day. Type the name of each highlighted country.`;
+      $("daily-desc").textContent = `Each one is highlighted on the map. Type its name, with three guesses. A new set every day, the same for everyone.`;
+      $("daily-status").textContent = "Play now →";
+      $("cta-daily").textContent = "Play today's challenge";
     }
   }
 
@@ -721,6 +727,8 @@
     });
   }
   $("daily-open").addEventListener("click", openDaily);
+  $("cta-daily").addEventListener("click", openDaily);
+  $("nav-daily").addEventListener("click", openDaily);
 
   // ---- The map ----
   const dsvg = d3.select("#dmap");
@@ -997,4 +1005,122 @@
 
   updateDailyCard();
   if (location.hash === "#daily") openDaily();
+
+  // ---------- Home page art ----------
+  // A flat projection fitted around one shape (or a set of shapes).
+  function fitFlat(shape, w, h, pad) {
+    const [lon, lat] = d3.geoCentroid(shape);
+    const k = Math.cos((Math.max(-70, Math.min(70, lat)) * Math.PI) / 180);
+    return d3.geoProjection((x, y) => [x * k, y]).rotate([-lon, 0]).fitExtent([[pad, pad], [w - pad, h - pad]], shape);
+  }
+  function outline(svgEl, f, w, h, pad = 6) {
+    const main = mainPart(f);
+    const path = d3.geoPath(fitFlat(main, w, h, pad));
+    d3.select(svgEl).attr("viewBox", `0 0 ${w} ${h}`).append("path").attr("d", path(main));
+  }
+
+  // The hero map: every country outlined; one at a time lights up as a quiz.
+  let heroTimer = null, heroLit = null;
+  const heroPool = () => features.filter((f) => f.properties.p && d3.geoArea(f) * 6371 * 6371 > 150000);
+  function drawHeroMap() {
+    const el = $("hero-map");
+    const box = el.getBoundingClientRect();
+    if (box.width < 50) return;
+    const w = Math.round(box.width), h = Math.round(box.height);
+    const proj = d3.geoNaturalEarth1().fitExtent([[2, 2], [w - 2, h - 2]], { type: "Sphere" });
+    const path = d3.geoPath(proj);
+    const m = d3.select(el).attr("viewBox", `0 0 ${w} ${h}`);
+    m.selectAll("*").remove();
+    m.append("path").attr("class", "hm-sphere").attr("d", path({ type: "Sphere" }));
+    m.append("path").attr("class", "hm-grat").attr("d", path(d3.geoGraticule10()));
+    m.append("g").selectAll("path").data(features).join("path")
+      .attr("class", "hm").attr("data-id", (f) => f.id).attr("d", path);
+    el._proj = proj; el._w = w; el._h = h;
+  }
+  function heroStep() {
+    const el = $("hero-map"), q = $("hero-quiz");
+    if (!el._proj || document.hidden || !$("home").classList.contains("active")) return;
+    const pool = heroPool();
+    let f;
+    do { f = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && f === heroLit);
+    // The previous answer stays faintly marked while the next one lights up.
+    d3.select(el).selectAll(".hm.was").classed("was", false);
+    d3.select(el).selectAll(".hm.lit").classed("lit", false).classed("was", true);
+    d3.select(el).select(`.hm[data-id="${CSS.escape(f.id)}"]`).classed("lit", true).raise();
+    heroLit = f;
+    const [x, y] = el._proj(d3.geoCentroid(mainPart(f)));
+    const r = el.getBoundingClientRect();
+    q.style.left = (x / el._w) * r.width + "px";
+    q.style.top = (y / el._h) * r.height + "px";
+    q.classList.add("show");
+    q.classList.remove("answer");
+    const img = new Image(); img.className = "flag"; img.alt = ""; img.src = flagSrc(f);
+    const name = document.createElement("span"); name.textContent = f.properties.n;
+    $("hero-quiz-a").replaceChildren(img, name);
+    setTimeout(() => { if (heroLit === f) q.classList.add("answer"); }, 1300);
+  }
+
+  // Game card art and continent tiles.
+  const ICONIC = ["ITA", "JPN", "AUS", "IND", "MEX", "GBR", "NZL", "EGY", "BRA", "ISL", "MDG", "TUR", "ARG", "THA"];
+  const CARD_FLAGS = ["jp", "br", "ca", "za", "kr", "gb", "in", "mx", "se", "ke", "ar", "np", "it", "au", "gr", "ng"];
+  function drawHomeArt() {
+    const pick = ICONIC[Math.floor(Math.random() * ICONIC.length)];
+    if (byId.get(pick)) outline($("daily-art"), byId.get(pick), 400, 400, 10);
+    document.querySelectorAll(".deco").forEach((el) => {
+      const f = byId.get(el.dataset.iso);
+      if (f) outline(el, f, el.clientWidth || 300, el.clientHeight || 500, 4);
+    });
+    // Country Guesser: Europe with one country found
+    const eu = regionById.europe, W = 400, H = 400;
+    const path = d3.geoPath(makeProjection(eu, W, H, 0));
+    const ma = d3.select("#map-art").attr("viewBox", `0 0 ${W} ${H}`).attr("preserveAspectRatio", "xMidYMid slice");
+    ma.append("path").attr("class", "ma-g").attr("d", path(d3.geoGraticule10()));
+    ma.selectAll(".ma").data(features.filter((f) => inRegion(f, eu) || f.properties.c === "asia" || f.properties.c === "africa"))
+      .join("path").attr("class", (f) => "ma" + (f.id === "FRA" ? " on" : "")).attr("d", path);
+    $("flag-art").replaceChildren(...CARD_FLAGS.map((c) => { const i = new Image(); i.alt = ""; i.src = `flags/${c}.svg`; i.loading = "lazy"; return i; }));
+    // One tile per region, with Map and Flags buttons
+    const grid = $("cont-grid");
+    for (const region of REGIONS) {
+      const n = features.filter((f) => inRegion(f, region)).length;
+      const tile = document.createElement("div");
+      tile.className = "cont"; tile.style.setProperty("--c", region.color);
+      const W2 = 240, H2 = 130;
+      const p2 = d3.geoPath(makeProjection(region, W2, H2, 8));
+      const sv = d3.select(tile).append("svg").attr("viewBox", `0 0 ${W2} ${H2}`).attr("aria-hidden", "true");
+      sv.selectAll("path").data(features)
+        .join("path").attr("class", (f) => "cl" + (inRegion(f, region) ? " on" : "")).attr("d", p2);
+      const body = document.createElement("div"); body.className = "cont-body";
+      const name = document.createElement("span"); name.className = "cont-name"; name.textContent = region.name;
+      const small = document.createElement("small"); small.textContent = `${n} countries · ${region.level}`;
+      name.append(small);
+      const btns = document.createElement("div"); btns.className = "cont-btns";
+      for (const [m, label] of [["map", "Map"], ["flags", "Flags"]]) {
+        const b = document.createElement("button");
+        b.textContent = label;
+        b.setAttribute("aria-label", `${region.name} ${label === "Map" ? "map quiz" : "flag quiz"}`);
+        b.addEventListener("click", () => { mode = m; $("mode-title").textContent = MODES[mode]; startRegion(region.id); });
+        btns.append(b);
+      }
+      body.append(name, btns);
+      tile.append(body);
+      grid.append(tile);
+    }
+  }
+  ready.then(() => {
+    drawHeroMap();
+    drawHomeArt();
+    heroStep();
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduce) heroTimer = setInterval(heroStep, 3200);
+    let t;
+    new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => { drawHeroMap(); heroLit = null; heroStep(); }, 200); }).observe($("hero-map"));
+  });
+  // Countdown to the next Daily Challenge on the home card.
+  setInterval(() => {
+    if (!$("home").classList.contains("active")) return;
+    const now = new Date(), next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const sec = Math.max(0, Math.round((next - now) / 1000));
+    $("home-countdown").textContent = [sec / 3600, (sec % 3600) / 60, sec % 60].map((v) => String(Math.floor(v)).padStart(2, "0")).join(":");
+    if ($("daily-no").textContent !== `#${today().no}`) updateDailyCard();
+  }, 1000);
 }
