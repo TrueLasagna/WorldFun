@@ -524,3 +524,15 @@ a.primary { display: inline-flex; align-items: center; text-decoration: none; }
 .about-cta .ghost { color: var(--ink); }
 .footer a { color: var(--sky); text-decoration: none; }
 .footer a:hover { text-decoration: underline; }
+
+/* Continents on wider screens: 4 on top, 3 below, filling the row */
+@media (min-width: 861px) {
+  .cont-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; }
+  .cont { grid-column: span 3; grid-template-rows: 190px auto; }
+  .cont:nth-child(n + 5) { grid-column: span 4; }
+  .cont svg { height: 190px; }
+  .cont-body { padding: 14px 18px 18px; gap: 12px; }
+  .cont-name { font-size: 22px; }
+  .cont-name small { font-size: 14px; }
+  .cont-btns button { padding: 9px 0; font-size: 15px; }
+}
