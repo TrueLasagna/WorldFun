@@ -229,18 +229,24 @@
   let game = null;
   let zoom, currentK = 1, dims = { w: 0, h: 0 };
 
-  function startRegion(id) {
+  // practice: optional list of country ids to ask about (from a mistakes review).
+  // The whole region is still shown, but only these are asked and no best score is saved.
+  function startRegion(id, practice) {
     show("game");
     ready.then(() => {
       const region = regionById[id];
-      const ids = features.filter((f) => inRegion(f, region)).map((f) => f.id);
-      for (const id of ids) flagImg(byId.get(id));
+      const all = features.filter((f) => inRegion(f, region)).map((f) => f.id);
+      const ids = practice && practice.length ? practice.slice() : all;
+      for (const id of all) flagImg(byId.get(id));
       game = {
-        region, order: shuffle(ids.slice()), total: ids.length, idx: 0, attempts: 0,
-        results: new Map(), started: false, t0: 0, elapsed: 0, timer: null, locked: false,
+        region, all, practice: ids === all ? null : ids,
+        order: shuffle(ids.slice()), total: ids.length, idx: 0, attempts: 0,
+        results: new Map(), picks: new Map(), started: false, t0: 0, elapsed: 0, timer: null, locked: false,
       };
-      $("start-title").textContent = region.name + (mode === "flags" ? " Flags" : " Map");
-      $("start-desc").textContent = `${ids.length} countries. Click Start to get started.`;
+      $("start-title").textContent = region.name + (mode === "flags" ? " Flags" : " Map") + (game.practice ? ": Practice" : "");
+      $("start-desc").textContent = game.practice
+        ? `${ids.length} ${ids.length === 1 ? "country" : "countries"} you missed. Click Start to practise them.`
+        : `${ids.length} countries. Click Start to get started.`;
       $("start-overlay").hidden = false;
       $("end-overlay").hidden = true;
       $("skip").hidden = true;
@@ -332,7 +338,7 @@
     const grid = $("flaggrid");
     grid.textContent = "";
     // Shuffle separately from the question order so the grid gives nothing away.
-    for (const id of shuffle(game.order.slice())) {
+    for (const id of shuffle(game.all.slice())) {
       const f = byId.get(id);
       const b = document.createElement("button");
       b.className = "fl"; b.dataset.id = id;
@@ -394,6 +400,8 @@
       return;
     }
     game.attempts++;
+    if (!game.picks.has(target)) game.picks.set(target, []);
+    game.picks.get(target).push(id);
     const wrong = shapes(id).classed("wrong", false);
     void (wrong.node() && wrong.node().getBoundingClientRect()); // restart the shake
     wrong.classed("wrong", true);
@@ -503,15 +511,63 @@
     const max = game.total * 3;
     $("end-time").textContent = fmt(game.elapsed, true);
     $("end-score").textContent = `Score: ${score} of ${max} points`;
-    const key = bestKey(game.region.id);
-    const best = store.get(key);
-    const better = !best || score > best.score || (score === best.score && game.elapsed < best.time);
-    if (better) store.set(key, { score, max, time: Math.round(game.elapsed) });
-    $("end-best").textContent = better
-      ? (best ? "New personal best!" : "Your first run here. That's the score to beat.")
-      : `Personal best: ${best.score} points in ${fmt(best.time)}`;
+    if (game.practice) {
+      const first = vals.filter((v) => v === 1).length;
+      $("end-best").textContent = `Practice round: ${first} of ${game.total} right on the first try.`;
+    } else {
+      const key = bestKey(game.region.id);
+      const best = store.get(key);
+      const better = !best || score > best.score || (score === best.score && game.elapsed < best.time);
+      if (better) store.set(key, { score, max, time: Math.round(game.elapsed) });
+      $("end-best").textContent = better
+        ? (best ? "New personal best!" : "Your first run here. That's the score to beat.")
+        : `Personal best: ${best.score} points in ${fmt(best.time)}`;
+    }
+    renderReview();
     const g = game;
     setTimeout(() => { if (game === g) $("end-overlay").hidden = false; }, 600);
+  }
+
+  // Mistakes review: every country not found on the first try, worst first,
+  // with what was clicked instead, and a button to practise just those.
+  const TRY_LABEL = { 2: "2nd try", 3: "3rd try", 4: "Missed" };
+  function renderReview() {
+    const misses = game.order.filter((id) => (game.results.get(id) || 4) > 1)
+      .sort((a, b) => (game.results.get(b) || 4) - (game.results.get(a) || 4)
+        || byId.get(a).properties.n.localeCompare(byId.get(b).properties.n));
+    game.misses = misses;
+    const list = $("review-list");
+    list.textContent = "";
+    $("review").hidden = false;
+    if (!misses.length) {
+      $("review-title").textContent = "No mistakes. Every country on the first try!";
+      $("practice").hidden = true;
+      $("again").className = "primary";
+      return;
+    }
+    $("review-title").textContent = `Review your mistakes (${misses.length})`;
+    for (const id of misses) {
+      const f = byId.get(id);
+      const r = game.results.get(id) || 4;
+      const li = document.createElement("li");
+      li.className = "rv s" + Math.min(r, 3);
+      const img = new Image(); img.alt = ""; img.className = "flag"; img.src = flagSrc(f);
+      const text = document.createElement("span"); text.className = "rv-text";
+      const name = document.createElement("b"); name.textContent = f.properties.n;
+      text.append(name);
+      const picked = [...new Set(game.picks.get(id) || [])].map((p) => byId.get(p).properties.n);
+      if (picked.length) {
+        const sub = document.createElement("small");
+        sub.textContent = (mode === "flags" ? "You picked the flag of " : "You clicked ") + picked.join(", ");
+        text.append(sub);
+      }
+      const tag = document.createElement("span"); tag.className = "rv-tag"; tag.textContent = TRY_LABEL[r];
+      li.append(img, text, tag);
+      list.append(li);
+    }
+    $("practice").hidden = false;
+    $("again").className = "ghost";
+    $("practice").textContent = `Practice ${misses.length === 1 ? "this one" : `these ${misses.length}`}`;
   }
 
   function stopGame() {
@@ -522,12 +578,13 @@
 
   $("quit").addEventListener("click", () => show("regions"));
   $("again").addEventListener("click", () => startRegion(game.region.id));
+  $("practice").addEventListener("click", () => startRegion(game.region.id, game.misses));
   // Start the same region over: new order, clock back to zero.
   $("restart").addEventListener("click", () => {
     if (!game) return;
-    const id = game.region.id;
+    const id = game.region.id, practice = game.practice;
     stopGame();
-    startRegion(id);
+    startRegion(id, practice);
   });
   $("zin").addEventListener("click", () => svg.transition().duration(250).call(zoom.scaleBy, 1.6));
   $("zout").addEventListener("click", () => svg.transition().duration(250).call(zoom.scaleBy, 1 / 1.6));
