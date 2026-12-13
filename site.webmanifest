@@ -1,0 +1,13 @@
+{
+  "name": "Terrarum: Geography Games",
+  "short_name": "Terrarum",
+  "description": "Country Guesser and Flag Guesser: free geography quizzes.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a2540",
+  "theme_color": "#0a2540",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

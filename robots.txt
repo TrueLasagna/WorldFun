@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://playterrarum.com/sitemap.xml
+Sitemap: https://www.playterrarum.com/sitemap.xml
