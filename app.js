@@ -109,7 +109,7 @@
 
   // ---------- Spinning globe ----------
   // A light 1:110m world, so a full redraw each frame stays smooth.
-  const EARTH = { tropic: "#2e6b2c", green: "#4c8a3b", boreal: "#3d6a3f", dry: "#a39463", desert: "#d4b47a", ice: "#f1f4f6" };
+  const EARTH_LAND = "#4c8a3b";
   const globeReady = fetch("data/globe.json").then((r) => r.json()).then((topo) => {
     const groups = {};
     for (const f of topojson.feature(topo, topo.objects.countries).features) {
@@ -119,7 +119,7 @@
   });
 
   // Draws an orthographic globe on a canvas and turns it slowly while it is on screen.
-  // With no colour it uses natural Earth colours; with one, all land takes that colour.
+  // With no colour the land is green; with one, all land takes that colour.
   function makeGlobe(canvas, tint) {
     const ctx = canvas.getContext("2d");
     const proj = d3.geoOrthographic().clipAngle(90).precision(0.6);
@@ -151,11 +151,11 @@
       sea.addColorStop(0, "#3b8fd4"); sea.addColorStop(0.55, "#145aa0"); sea.addColorStop(1, "#08295a");
       ctx.fillStyle = sea; ctx.beginPath(); path({ type: "Sphere" }); ctx.fill();
       if (tint) { ctx.strokeStyle = "#ffffff14"; ctx.lineWidth = 0.7; ctx.beginPath(); path(grat); ctx.stroke(); }
-      // Land, one fill per land-cover colour
-      for (const g of land) {
-        ctx.fillStyle = tint || EARTH[g.t] || EARTH.green;
-        ctx.beginPath(); path(g.geo); ctx.fill();
-      }
+      // All land in one colour, filled as one shape so no seams show between countries
+      ctx.fillStyle = tint || EARTH_LAND;
+      ctx.beginPath();
+      for (const g of land) path(g.geo);
+      ctx.fill();
       // Sunlight from the upper left, darker toward the edge
       const shine = ctx.createRadialGradient(cx - r * 0.4, cy - r * 0.45, 0, cx, cy, r);
       shine.addColorStop(0, "#ffffff38"); shine.addColorStop(0.45, "#ffffff00"); shine.addColorStop(1, "#00061866");
