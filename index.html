@@ -294,8 +294,10 @@
   </div>
   <div class="cmp-wrap">
     <div class="cmp-q">
+      <div class="cmp-dots" id="cmp-dots" aria-hidden="true"></div>
       <span class="cmp-cat" id="cmp-cat"></span>
       <h2 id="cmp-question"></h2>
+      <p class="cmp-sub" id="cmp-sub"></p>
     </div>
     <div class="cmp-cards">
       <button class="cmp-card" id="cmp-a" data-side="0"></button>
@@ -307,19 +309,18 @@
       <p class="cmp-fact" id="cmp-fact"></p>
       <button class="primary" id="cmp-next">Next question →</button>
     </div>
-    <p class="cmp-source" id="cmp-source"></p>
   </div>
   <div class="overlay" id="cmp-end" hidden>
     <div class="card cmp-end-card">
-      <h3>Compare</h3>
+      <p class="d-kicker">Compare · round complete</p>
       <p class="big" id="cmp-end-score"></p>
+      <div class="cmp-dots cmp-end-dots" id="cmp-end-dots" aria-hidden="true"></div>
+      <p class="cmp-end-msg" id="cmp-end-msg"></p>
       <p id="cmp-end-best"></p>
       <div class="row">
         <button class="primary" id="cmp-again">Play again</button>
         <button class="ghost" data-go="home">Home</button>
       </div>
-      <h4 class="cmp-end-h">What you learned</h4>
-      <ul class="review-list cmp-list" id="cmp-end-list"></ul>
     </div>
   </div>
   <div class="loading" id="cmp-loading">Loading…</div>

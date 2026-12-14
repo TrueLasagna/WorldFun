@@ -1153,32 +1153,32 @@
   // Each question type: how to read the number, how big a gap makes a fair
   // question (so rounding or data age never flips the answer), and how to say it.
   const CMP_CATS = [
-    { id: "area", icon: "📏", label: "Size", q: "Which country is bigger?", get: (f) => f.a, ratio: 1.2,
-      show: (v) => `${bigNum(v)} km²`, fact: (w, l, r) => `${w} is about ${times(r)} the size of ${l}.`, src: "Area: world-countries" },
-    { id: "pop", icon: "👥", label: "Population", q: "Which country has more people?", get: (f) => f.p, ratio: 1.25,
-      show: (v) => `${bigNum(v)} people`, fact: (w, l, r) => `${w} has about ${times(r)} as many people as ${l}.`, src: "Population: World Bank, 2025" },
-    { id: "gdp", icon: "💰", label: "Economy", q: "Which country has the bigger economy?", get: (f) => f.g, ratio: 1.3,
-      show: (v) => `$${bigNum(v)} GDP`, fact: (w, l, r) => `${poss(w)} economy is about ${times(r)} the size of ${poss(l)}.`, src: "GDP: World Bank, 2025 (current US$)" },
-    { id: "gdppc", icon: "💵", label: "Wealth", q: "Which country is richer per person?", get: (f) => (f.g && f.p ? f.g / f.p : null), ratio: 1.3,
-      show: (v) => `$${nf(Math.round(v / 100) * 100)} per person`, fact: (w, l, r) => `GDP per person in ${w} is about ${times(r)} that of ${l}.`, src: "GDP per person: World Bank, 2025" },
-    { id: "dens", icon: "🏙️", label: "Crowding", q: "Which country is more crowded?", get: (f) => (f.p && f.a ? f.p / f.a : null), ratio: 1.3,
-      show: (v) => `${v >= 10 ? nf(Math.round(v)) : nf(v, 1)} people per km²`, fact: (w, l, r) => `${w} fits about ${times(r)} as many people into each km² as ${l}.`, src: "World Bank population ÷ area" },
-    { id: "hp", icon: "🏔️", label: "Mountains", q: "Which country has the higher mountain?", get: (f) => (f.hp ? f.hp[1] : null), diff: 300,
+    { id: "area", sub: "Total area, land and water", icon: "📏", label: "Size", q: "Which country is bigger?", get: (f) => f.a, ratio: 1.2,
+      show: (v) => `${bigNum(v)} km²`, fact: (w, l, r) => `${w} is about ${times(r)} the size of ${l}.` },
+    { id: "pop", sub: "People living there, 2025", icon: "👥", label: "Population", q: "Which country has more people?", get: (f) => f.p, ratio: 1.25,
+      show: (v) => `${bigNum(v)} people`, fact: (w, l, r) => `${w} has about ${times(r)} as many people as ${l}.` },
+    { id: "gdp", sub: "Total GDP in US dollars, 2025", icon: "💰", label: "Economy", q: "Which country has the bigger economy?", get: (f) => f.g, ratio: 1.3,
+      show: (v) => `$${bigNum(v)} GDP`, fact: (w, l, r) => `${poss(w)} economy is about ${times(r)} the size of ${poss(l)}.` },
+    { id: "gdppc", sub: "GDP per person in US dollars, 2025", icon: "💵", label: "Wealth", q: "Which country is richer per person?", get: (f) => (f.g && f.p ? f.g / f.p : null), ratio: 1.3,
+      show: (v) => `$${nf(Math.round(v / 100) * 100)} per person`, fact: (w, l, r) => `GDP per person in ${w} is about ${times(r)} that of ${l}.` },
+    { id: "dens", sub: "People per square kilometre", icon: "🏙️", label: "Crowding", q: "Which country is more crowded?", get: (f) => (f.p && f.a ? f.p / f.a : null), ratio: 1.3,
+      show: (v) => `${v >= 10 ? nf(Math.round(v)) : nf(v, 1)} people per km²`, fact: (w, l, r) => `${w} fits about ${times(r)} as many people into each km² as ${l}.` },
+    { id: "hp", sub: "The highest point above sea level", icon: "🏔️", label: "Mountains", q: "Which country has the higher mountain?", get: (f) => (f.hp ? f.hp[1] : null), diff: 300,
       show: (v, f) => `${f.hp[0]} · ${nf(v)} m`, detail: true,
-      fact: (w, l, d, fw, fl) => `${fw.hp[0]} in ${w} stands ${nf(d)} m higher than ${fl.hp[0]}, the top of ${l}.`, src: "Highest points: CIA World Factbook" },
-    { id: "me", icon: "⛰️", label: "Elevation", q: "Which country sits higher on average?", get: (f) => f.me, diff: 150,
-      show: (v) => `${nf(v)} m on average`, fact: (w, l, d) => `On average, the land in ${w} is ${nf(d)} m higher above sea level than in ${l}.`, src: "Mean elevation: CIA World Factbook" },
-    { id: "co", icon: "🌊", label: "Coastline", q: "Which country has the longer coastline?", get: (f) => f.co, ratio: 1.5, zeroOk: true,
+      fact: (w, l, d, fw, fl) => `${fw.hp[0]} in ${w} stands ${nf(d)} m higher than ${fl.hp[0]}, the top of ${l}.` },
+    { id: "me", sub: "Average height of the land above sea level", icon: "⛰️", label: "Elevation", q: "Which country sits higher on average?", get: (f) => f.me, diff: 150,
+      show: (v) => `${nf(v)} m on average`, fact: (w, l, d) => `On average, the land in ${w} is ${nf(d)} m higher above sea level than in ${l}.` },
+    { id: "co", sub: "Length of the sea coast", icon: "🌊", label: "Coastline", q: "Which country has the longer coastline?", get: (f) => f.co, ratio: 1.5, zeroOk: true,
       show: (v) => (v === 0 ? "Landlocked, no coast" : `${bigNum(v)} km of coast`),
-      fact: (w, l, r, fw, fl) => (fl.co === 0 ? `${l} is landlocked: it has no coastline at all.` : `${poss(w)} coastline is about ${times(r)} as long as ${poss(l)}.`), src: "Coastline: CIA World Factbook" },
-    { id: "le", icon: "❤️", label: "Life expectancy", q: "Where do people live longer?", get: (f) => f.le, diff: 3,
-      show: (v) => `${nf(v, 1)} years`, fact: (w, l, d) => `People in ${w} live about ${nf(d, 1)} years longer on average than in ${l}.`, src: "Life expectancy: CIA World Factbook, 2024 est." },
-    { id: "nb", icon: "🗺️", label: "Neighbours", q: "Which country has more neighbours?", get: (f) => (f.nb ? f.nb.length : null), diff: 2,
+      fact: (w, l, r, fw, fl) => (fl.co === 0 ? `${l} is landlocked: it has no coastline at all.` : `${poss(w)} coastline is about ${times(r)} as long as ${poss(l)}.`) },
+    { id: "le", sub: "Average life expectancy at birth", icon: "❤️", label: "Life expectancy", q: "Where do people live longer?", get: (f) => f.le, diff: 3,
+      show: (v) => `${nf(v, 1)} years`, fact: (w, l, d) => `People in ${w} live about ${nf(d, 1)} years longer on average than in ${l}.` },
+    { id: "nb", sub: "Countries it shares a land border with", icon: "🗺️", label: "Neighbours", q: "Which country has more neighbours?", get: (f) => (f.nb ? f.nb.length : null), diff: 2,
       show: (v) => (v === 0 ? "No land borders" : `Borders ${v} ${v === 1 ? "country" : "countries"}`),
-      fact: (w, l, d, fw, fl) => `${w} shares a land border with ${fw.nb.length} countries${fl.nb.length ? `, ${l} with ${fl.nb.length}` : `, while ${l} has none`}.`, src: "Land borders: world-countries" },
-    { id: "cap", icon: "🧭", label: "Capitals", q: "Whose capital city is further north?", get: (f) => (f.cap ? f.cap[1] : null), diff: 3,
+      fact: (w, l, d, fw, fl) => `${w} shares a land border with ${fw.nb.length} countries${fl.nb.length ? `, ${l} with ${fl.nb.length}` : `, while ${l} has none`}.` },
+    { id: "cap", sub: "Distance of the capital from the equator, going north", icon: "🧭", label: "Capitals", q: "Whose capital city is further north?", get: (f) => (f.cap ? f.cap[1] : null), diff: 3,
       show: (v, f) => `${f.cap[0]} · ${ns(v)}`, detail: true,
-      fact: (w, l, d, fw, fl) => `${fw.cap[0]} is about ${nf(Math.round((d * 111) / 10) * 10)} km further north than ${fl.cap[0]}.`, src: "Capitals: CIA World Factbook" },
+      fact: (w, l, d, fw, fl) => `${fw.cap[0]} is about ${nf(Math.round((d * 111) / 10) * 10)} km further north than ${fl.cap[0]}.` },
   ];
   // Is this a fair question? Returns the winner's index (0 or 1) or -1.
   function judge(cat, fa, fb) {
@@ -1235,6 +1235,41 @@
     sel.append("path").attr("class", "shape").attr("d", d3.geoPath(proj)(f));
     return proj.scale();
   }
+  // A card map: the country with its neighbours faintly around it, a
+  // graticule, and a small world locator in the corner.
+  function cardMap(svgEl, f, w, h) {
+    const main = mainPart(f);
+    const proj = fitFlat(main, w, h, 32);
+    const path = d3.geoPath(proj);
+    const sel = d3.select(svgEl).attr("viewBox", `0 0 ${w} ${h}`);
+    sel.selectAll("*").remove();
+    const g = sel.append("g").attr("class", "mapg");
+    g.append("path").attr("class", "grat").attr("d", path(d3.geoGraticule().step([5, 5])()));
+    const [[x0, y0], [x1, y1]] = [[-w, -h], [2 * w, 2 * h]];
+    const near = features.filter((o) => o.id !== f.id && (() => {
+      const [[a0, b0], [a1, b1]] = path.bounds(o);
+      return a1 > x0 && a0 < x1 && b1 > y0 && b0 < y1 && isFinite(a0);
+    })());
+    g.append("g").selectAll("path").data(near).join("path").attr("class", "ctx").attr("d", path);
+    g.append("path").attr("class", "shape").attr("d", path(f));
+    // Locator
+    const lw = 74, lh = 40, lx = w - lw - 8, ly = 8;
+    const lp = d3.geoNaturalEarth1().fitExtent([[lx, ly], [lx + lw, ly + lh]], { type: "Sphere" });
+    const lpath = d3.geoPath(lp);
+    const loc = sel.append("g").attr("class", "loc");
+    loc.append("path").attr("class", "loc-sea").attr("d", lpath({ type: "Sphere" }));
+    loc.append("path").attr("class", "loc-land").attr("d", lpath({ type: "FeatureCollection", features }));
+    const c = lp(d3.geoCentroid(main));
+    if (c) loc.append("circle").attr("class", "loc-dot").attr("cx", c[0]).attr("cy", c[1]).attr("r", 3);
+    return proj.scale();
+  }
+  function renderCmpDots(el) {
+    el.replaceChildren(...cmp.qs.map((q, n) => {
+      const i = document.createElement("i");
+      i.className = q.picked == null ? (n === cmp.i && el.id === "cmp-dots" ? "now" : "") : q.picked === q.win ? "ok" : "bad";
+      return i;
+    }));
+  }
   function renderCompare() {
     const q = cmp.qs[cmp.i];
     q.picked = null;
@@ -1243,21 +1278,32 @@
     $("cmp-streak").textContent = cmp.streak;
     $("cmp-cat").textContent = `${q.cat.icon} ${q.cat.label}`;
     $("cmp-question").textContent = q.cat.q;
-    $("cmp-source").textContent = q.cat.src;
+    $("cmp-sub").textContent = q.cat.sub;
+    renderCmpDots($("cmp-dots"));
     $("cmp-result").classList.remove("show");
     q.scales = [];
     ["cmp-a", "cmp-b"].forEach((el, n) => {
       const card = $(el), f = byId.get(q.ids[n]);
       card.className = "cmp-card";
       card.disabled = false;
-      card.innerHTML = '<svg class="cmp-shape" aria-hidden="true"></svg><span class="cmp-name"></span>' +
-        '<span class="cmp-cont"></span><span class="cmp-val"></span><span class="cmp-bar"><i></i></span><span class="cmp-scale"></span>';
-      q.scales[n] = shapeSvg(card.querySelector("svg"), f, 220, 160, 10);
+      card.innerHTML = '<span class="cmp-flagbg" aria-hidden="true"></span><span class="cmp-key" aria-hidden="true"></span>' +
+        '<svg class="cmp-shape" aria-hidden="true"></svg><span class="cmp-scale"></span>' +
+        '<span class="cmp-name"></span><span class="cmp-chips"></span>' +
+        '<span class="cmp-reveal"><span class="cmp-val"></span><span class="cmp-bar"><i></i></span></span>';
+      card.querySelector(".cmp-key").textContent = n === 0 ? "← or 1" : "→ or 2";
+      card.querySelector(".cmp-flagbg").style.backgroundImage = `url(${flagSrc(f)})`;
+      q.scales[n] = cardMap(card.querySelector("svg"), f, 360, 200);
       const img = new Image(); img.className = "flag"; img.alt = ""; img.src = flagSrc(f);
       const name = card.querySelector(".cmp-name");
       name.append(img, document.createTextNode(f.properties.n));
       const region = REGIONS.find((r) => r.id === f.properties.c);
-      card.querySelector(".cmp-cont").textContent = region ? region.name : "";
+      const ff = facts[f.id] || {};
+      const chips = [];
+      if (region) chips.push(["🌍", region.name]);
+      if (ff.cap) chips.push(["🏛️", ff.cap[0]]);
+      card.querySelector(".cmp-chips").replaceChildren(...chips.map(([i, t]) => {
+        const c = document.createElement("span"); c.className = "chip"; c.textContent = `${i} ${t}`; return c;
+      }));
       card.setAttribute("aria-label", f.properties.n);
     });
     $("cmp-a").focus({ preventScroll: true });
@@ -1270,6 +1316,7 @@
     if (ok) { cmp.right++; cmp.streak++; cmp.best = Math.max(cmp.best, cmp.streak); } else cmp.streak = 0;
     $("cmp-right").textContent = cmp.right;
     $("cmp-streak").textContent = cmp.streak;
+    renderCmpDots($("cmp-dots"));
     const fs = q.ids.map((id) => facts[id]);
     const vals = fs.map((f) => q.cat.get(f));
     const max = Math.max(...vals.map(Math.abs)) || 1;
@@ -1290,7 +1337,7 @@
       const s = Math.min(...q.scales);
       ["cmp-a", "cmp-b"].forEach((el, n) => {
         const k = s / q.scales[n];
-        const path = $(el).querySelector(".shape");
+        const path = $(el).querySelector(".mapg");
         if (k < 0.999) requestAnimationFrame(() => (path.style.transform = `scale(${k})`));
         $(el).querySelector(".cmp-scale").textContent = "Shown to scale";
       });
@@ -1328,18 +1375,11 @@
     if (better) store.set(CMP_BEST, { score, max: total, time });
     $("cmp-end-best").textContent = (better ? (best ? "New personal best! " : "") : `Your best: ${best.score}/${best.max}. `) +
       (cmp.best > 2 ? `Longest streak: ${cmp.best} in a row.` : "");
-    $("cmp-end-list").replaceChildren(...cmp.qs.map((q) => {
-      const li = document.createElement("li");
-      const ok = q.picked === q.win;
-      li.className = "rv " + (ok ? "s1" : "s4");
-      const text = document.createElement("span"); text.className = "rv-text";
-      const b = document.createElement("b"); b.textContent = `${q.cat.icon} ${plain(q.ids[0])} vs ${plain(q.ids[1])}`;
-      const small = document.createElement("small"); small.textContent = `${q.cat.q} ${q.factText}`;
-      text.append(b, small);
-      const tag = document.createElement("span"); tag.className = "rv-tag"; tag.textContent = ok ? "Right" : "Wrong";
-      li.append(text, tag);
-      return li;
-    }));
+    renderCmpDots($("cmp-end-dots"));
+    $("cmp-end-msg").textContent = score === total ? "Perfect round! You really know your world."
+      : score >= 8 ? "Excellent. You know your countries."
+      : score >= 5 ? "Nice work. Play again for a new set of matchups."
+      : "Tricky ones! Every round brings new countries and questions.";
     $("cmp-end").hidden = false;
   }
 
