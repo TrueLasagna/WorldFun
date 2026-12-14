@@ -1245,22 +1245,16 @@
     sel.selectAll("*").remove();
     const g = sel.append("g").attr("class", "mapg");
     g.append("path").attr("class", "grat").attr("d", path(d3.geoGraticule().step([5, 5])()));
-    const [[x0, y0], [x1, y1]] = [[-w, -h], [2 * w, 2 * h]];
-    const near = features.filter((o) => o.id !== f.id && (() => {
-      const [[a0, b0], [a1, b1]] = path.bounds(o);
-      return a1 > x0 && a0 < x1 && b1 > y0 && b0 < y1 && isFinite(a0);
-    })());
-    g.append("g").selectAll("path").data(near).join("path").attr("class", "ctx").attr("d", path);
-    g.append("path").attr("class", "shape").attr("d", path(f));
-    // Locator
-    const lw = 74, lh = 40, lx = w - lw - 8, ly = 8;
-    const lp = d3.geoNaturalEarth1().fitExtent([[lx, ly], [lx + lw, ly + lh]], { type: "Sphere" });
-    const lpath = d3.geoPath(lp);
-    const loc = sel.append("g").attr("class", "loc");
-    loc.append("path").attr("class", "loc-sea").attr("d", lpath({ type: "Sphere" }));
-    loc.append("path").attr("class", "loc-land").attr("d", lpath({ type: "FeatureCollection", features }));
-    const c = lp(d3.geoCentroid(main));
-    if (c) loc.append("circle").attr("class", "loc-dot").attr("cx", c[0]).attr("cy", c[1]).attr("r", 3);
+    // Leave out far-off parts (Alaska, overseas islands) that would only peek in at the edge.
+    let shape = f;
+    if (f.geometry.type === "MultiPolygon") {
+      const inView = f.geometry.coordinates.filter((c) => {
+        const [[a0, b0], [a1, b1]] = path.bounds({ type: "Polygon", coordinates: c });
+        return a0 >= -2 && b0 >= -2 && a1 <= w + 2 && b1 <= h + 2;
+      });
+      shape = { type: "Feature", geometry: { type: "MultiPolygon", coordinates: inView } };
+    }
+    g.append("path").attr("class", "shape").attr("d", path(shape));
     return proj.scale();
   }
   function renderCmpDots(el) {
@@ -1286,11 +1280,10 @@
       const card = $(el), f = byId.get(q.ids[n]);
       card.className = "cmp-card";
       card.disabled = false;
-      card.innerHTML = '<span class="cmp-flagbg" aria-hidden="true"></span><span class="cmp-key" aria-hidden="true"></span>' +
+      card.innerHTML = '<span class="cmp-flagbg" aria-hidden="true"></span>' +
         '<svg class="cmp-shape" aria-hidden="true"></svg><span class="cmp-scale"></span>' +
         '<span class="cmp-name"></span><span class="cmp-chips"></span>' +
         '<span class="cmp-reveal"><span class="cmp-val"></span><span class="cmp-bar"><i></i></span></span>';
-      card.querySelector(".cmp-key").textContent = n === 0 ? "← or 1" : "→ or 2";
       card.querySelector(".cmp-flagbg").style.backgroundImage = `url(${flagSrc(f)})`;
       q.scales[n] = cardMap(card.querySelector("svg"), f, 360, 200);
       const img = new Image(); img.className = "flag"; img.alt = ""; img.src = flagSrc(f);
