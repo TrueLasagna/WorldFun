@@ -45,3 +45,16 @@ it resets at the player's local midnight. The end screen has a shareable result
 
 Typed answers also accept other names (USA, UK, Burma, Ivory Coast…) from
 `data/aliases.json`, built by `scripts/build-aliases.js`.
+
+## Compare
+
+Two countries, one question (area, population, GDP, GDP per person, density,
+highest point, mean elevation, coastline, life expectancy, land neighbours,
+capital latitude). Pick one, then both numbers are revealed with a fact. 10
+questions a round. A question is only asked when the gap is clear (e.g. at
+least 1.25× for population, 300 m for highest points), so rounding or the age
+of the data can't flip the answer.
+
+`data/facts.json` is built by `scripts/build-facts.js` from World Bank
+population and GDP (github.com/datasets), the CIA World Factbook
+(github.com/factbook/factbook.json) and world-countries.

@@ -55,6 +55,7 @@
     if (id === "regions") renderRegions();
     if (id === "home") updateDailyCard();
     if (id !== "daily") clearInterval(dailyClock);
+    if (id === "compare") window.scrollTo(0, 0);
     window.scrollTo(0, 0);
   }
   document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => show(b.dataset.go)));
@@ -1123,4 +1124,227 @@
     $("home-countdown").textContent = [sec / 3600, (sec % 3600) / 60, sec % 60].map((v) => String(Math.floor(v)).padStart(2, "0")).join(":");
     if ($("daily-no").textContent !== `#${today().no}`) updateDailyCard();
   }, 1000);
+
+  // ---------- Compare ----------
+  // Two countries and one question (bigger? more people? higher mountain?).
+  // Pick one, then both numbers are shown with a fact. 10 questions a round.
+  const CMP_ROUND = 10, CMP_BEST = "worldfun.compare.best";
+  let facts = null, cmp = null;
+  const factsReady = () => (facts ? Promise.resolve(facts)
+    : fetch("data/facts.json").then((r) => r.json()).then((d) => (facts = d)));
+
+  const nf = (v, d = 0) => v.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
+  function bigNum(v) {
+    if (v >= 1e12) return nf(v / 1e12, 1) + " trillion";
+    if (v >= 1e9) return nf(v / 1e9, v >= 1e10 ? 0 : 1) + " billion";
+    if (v >= 1e6) return nf(v / 1e6, v >= 1e7 ? 0 : 1) + " million";
+    if (v >= 1e4) return nf(Math.round(v / 1000) * 1000);
+    return nf(Math.round(v));
+  }
+  const times = (r) => (r >= 10 ? nf(Math.round(r)) : r >= 2 ? nf(r, 1).replace(/\.0$/, "") : nf(r, 1)) + "×";
+  // Names that take "the" in a sentence: "bigger than the Philippines".
+  const THE = new Set(["PHL", "NLD", "USA", "GBR", "BHS", "GMB", "MDV", "MHL", "SLB", "COM", "SYC", "CAF", "DOM", "ARE", "COG", "COD"]);
+  const nameOf = (id) => (THE.has(id) ? "the " : "") + byId.get(id).properties.n;
+  const plain = (id) => byId.get(id).properties.n;
+  const poss = (n) => n + (n.endsWith("s") ? "’" : "’s");
+  const capFirst = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const ns = (lat) => `${nf(Math.abs(lat), 1)}°${lat >= 0 ? "N" : "S"}`;
+
+  // Each question type: how to read the number, how big a gap makes a fair
+  // question (so rounding or data age never flips the answer), and how to say it.
+  const CMP_CATS = [
+    { id: "area", icon: "📏", label: "Size", q: "Which country is bigger?", get: (f) => f.a, ratio: 1.2,
+      show: (v) => `${bigNum(v)} km²`, fact: (w, l, r) => `${w} is about ${times(r)} the size of ${l}.`, src: "Area: world-countries" },
+    { id: "pop", icon: "👥", label: "Population", q: "Which country has more people?", get: (f) => f.p, ratio: 1.25,
+      show: (v) => `${bigNum(v)} people`, fact: (w, l, r) => `${w} has about ${times(r)} as many people as ${l}.`, src: "Population: World Bank, 2025" },
+    { id: "gdp", icon: "💰", label: "Economy", q: "Which country has the bigger economy?", get: (f) => f.g, ratio: 1.3,
+      show: (v) => `$${bigNum(v)} GDP`, fact: (w, l, r) => `${poss(w)} economy is about ${times(r)} the size of ${poss(l)}.`, src: "GDP: World Bank, 2025 (current US$)" },
+    { id: "gdppc", icon: "💵", label: "Wealth", q: "Which country is richer per person?", get: (f) => (f.g && f.p ? f.g / f.p : null), ratio: 1.3,
+      show: (v) => `$${nf(Math.round(v / 100) * 100)} per person`, fact: (w, l, r) => `GDP per person in ${w} is about ${times(r)} that of ${l}.`, src: "GDP per person: World Bank, 2025" },
+    { id: "dens", icon: "🏙️", label: "Crowding", q: "Which country is more crowded?", get: (f) => (f.p && f.a ? f.p / f.a : null), ratio: 1.3,
+      show: (v) => `${v >= 10 ? nf(Math.round(v)) : nf(v, 1)} people per km²`, fact: (w, l, r) => `${w} fits about ${times(r)} as many people into each km² as ${l}.`, src: "World Bank population ÷ area" },
+    { id: "hp", icon: "🏔️", label: "Mountains", q: "Which country has the higher mountain?", get: (f) => (f.hp ? f.hp[1] : null), diff: 300,
+      show: (v, f) => `${f.hp[0]} · ${nf(v)} m`, detail: true,
+      fact: (w, l, d, fw, fl) => `${fw.hp[0]} in ${w} stands ${nf(d)} m higher than ${fl.hp[0]}, the top of ${l}.`, src: "Highest points: CIA World Factbook" },
+    { id: "me", icon: "⛰️", label: "Elevation", q: "Which country sits higher on average?", get: (f) => f.me, diff: 150,
+      show: (v) => `${nf(v)} m on average`, fact: (w, l, d) => `On average, the land in ${w} is ${nf(d)} m higher above sea level than in ${l}.`, src: "Mean elevation: CIA World Factbook" },
+    { id: "co", icon: "🌊", label: "Coastline", q: "Which country has the longer coastline?", get: (f) => f.co, ratio: 1.5, zeroOk: true,
+      show: (v) => (v === 0 ? "Landlocked, no coast" : `${bigNum(v)} km of coast`),
+      fact: (w, l, r, fw, fl) => (fl.co === 0 ? `${l} is landlocked: it has no coastline at all.` : `${poss(w)} coastline is about ${times(r)} as long as ${poss(l)}.`), src: "Coastline: CIA World Factbook" },
+    { id: "le", icon: "❤️", label: "Life expectancy", q: "Where do people live longer?", get: (f) => f.le, diff: 3,
+      show: (v) => `${nf(v, 1)} years`, fact: (w, l, d) => `People in ${w} live about ${nf(d, 1)} years longer on average than in ${l}.`, src: "Life expectancy: CIA World Factbook, 2024 est." },
+    { id: "nb", icon: "🗺️", label: "Neighbours", q: "Which country has more neighbours?", get: (f) => (f.nb ? f.nb.length : null), diff: 2,
+      show: (v) => (v === 0 ? "No land borders" : `Borders ${v} ${v === 1 ? "country" : "countries"}`),
+      fact: (w, l, d, fw, fl) => `${w} shares a land border with ${fw.nb.length} countries${fl.nb.length ? `, ${l} with ${fl.nb.length}` : `, while ${l} has none`}.`, src: "Land borders: world-countries" },
+    { id: "cap", icon: "🧭", label: "Capitals", q: "Whose capital city is further north?", get: (f) => (f.cap ? f.cap[1] : null), diff: 3,
+      show: (v, f) => `${f.cap[0]} · ${ns(v)}`, detail: true,
+      fact: (w, l, d, fw, fl) => `${fw.cap[0]} is about ${nf(Math.round((d * 111) / 10) * 10)} km further north than ${fl.cap[0]}.`, src: "Capitals: CIA World Factbook" },
+  ];
+  // Is this a fair question? Returns the winner's index (0 or 1) or -1.
+  function judge(cat, fa, fb) {
+    const a = cat.get(fa), b = cat.get(fb);
+    if (a == null || b == null) return -1;
+    const hi = Math.max(a, b), lo = Math.min(a, b);
+    if (cat.diff != null) return hi - lo >= cat.diff ? (a > b ? 0 : 1) : -1;
+    if (lo <= 0) return cat.zeroOk && hi > 0 ? (a > b ? 0 : 1) : -1;
+    return hi / lo >= cat.ratio ? (a > b ? 0 : 1) : -1;
+  }
+  function makeRound() {
+    const pool = features.filter((f) => f.properties.p && facts[f.id]).map((f) => f.id);
+    const used = new Set(), qs = [], catCount = {};
+    let last = null;
+    for (let tries = 0; qs.length < CMP_ROUND && tries < 2000; tries++) {
+      const a = pool[Math.floor(Math.random() * pool.length)];
+      if (used.has(a)) continue;
+      const fa = facts[a], cont = byId.get(a).properties.c;
+      const roll = Math.random();
+      let cands = roll < 0.45 ? fa.nb || [] : roll < 0.8 ? pool.filter((id) => byId.get(id).properties.c === cont) : pool;
+      cands = cands.filter((id) => id !== a && !used.has(id) && facts[id]);
+      if (!cands.length) continue;
+      const b = cands[Math.floor(Math.random() * cands.length)];
+      const ok = CMP_CATS.filter((c) => c.id !== last && (catCount[c.id] || 0) < 2 && judge(c, fa, facts[b]) >= 0);
+      if (!ok.length) continue;
+      const cat = ok[Math.floor(Math.random() * ok.length)];
+      const pair = Math.random() < 0.5 ? [a, b] : [b, a];
+      qs.push({ cat, ids: pair, win: judge(cat, facts[pair[0]], facts[pair[1]]) });
+      used.add(a); used.add(b);
+      catCount[cat.id] = (catCount[cat.id] || 0) + 1;
+      last = cat.id;
+    }
+    return qs;
+  }
+
+  function openCompare() {
+    show("compare");
+    Promise.all([ready, factsReady()]).then(() => {
+      $("cmp-loading").hidden = true;
+      cmp = { qs: makeRound(), i: 0, right: 0, streak: 0, best: 0, picks: [], t0: performance.now() };
+      $("cmp-end").hidden = true;
+      renderCompare();
+    });
+  }
+  $("compare-open").addEventListener("click", openCompare);
+  $("cmp-again").addEventListener("click", openCompare);
+
+  // Country outline that fills its box (sizes are not given away).
+  function shapeSvg(svgEl, f, w, h, pad) {
+    const main = mainPart(f);
+    const proj = fitFlat(main, w, h, pad);
+    const sel = d3.select(svgEl).attr("viewBox", `0 0 ${w} ${h}`);
+    sel.selectAll("*").remove();
+    sel.append("path").attr("class", "shape").attr("d", d3.geoPath(proj)(f));
+    return proj.scale();
+  }
+  function renderCompare() {
+    const q = cmp.qs[cmp.i];
+    q.picked = null;
+    $("cmp-step").textContent = `Question ${cmp.i + 1} of ${cmp.qs.length}`;
+    $("cmp-right").textContent = cmp.right;
+    $("cmp-streak").textContent = cmp.streak;
+    $("cmp-cat").textContent = `${q.cat.icon} ${q.cat.label}`;
+    $("cmp-question").textContent = q.cat.q;
+    $("cmp-source").textContent = q.cat.src;
+    $("cmp-result").classList.remove("show");
+    q.scales = [];
+    ["cmp-a", "cmp-b"].forEach((el, n) => {
+      const card = $(el), f = byId.get(q.ids[n]);
+      card.className = "cmp-card";
+      card.disabled = false;
+      card.innerHTML = '<svg class="cmp-shape" aria-hidden="true"></svg><span class="cmp-name"></span>' +
+        '<span class="cmp-cont"></span><span class="cmp-val"></span><span class="cmp-bar"><i></i></span><span class="cmp-scale"></span>';
+      q.scales[n] = shapeSvg(card.querySelector("svg"), f, 220, 160, 10);
+      const img = new Image(); img.className = "flag"; img.alt = ""; img.src = flagSrc(f);
+      const name = card.querySelector(".cmp-name");
+      name.append(img, document.createTextNode(f.properties.n));
+      const region = REGIONS.find((r) => r.id === f.properties.c);
+      card.querySelector(".cmp-cont").textContent = region ? region.name : "";
+      card.setAttribute("aria-label", f.properties.n);
+    });
+    $("cmp-a").focus({ preventScroll: true });
+  }
+  function pickCompare(side) {
+    const q = cmp && cmp.qs[cmp.i];
+    if (!q || q.picked != null) return;
+    q.picked = side;
+    const ok = side === q.win;
+    if (ok) { cmp.right++; cmp.streak++; cmp.best = Math.max(cmp.best, cmp.streak); } else cmp.streak = 0;
+    $("cmp-right").textContent = cmp.right;
+    $("cmp-streak").textContent = cmp.streak;
+    const fs = q.ids.map((id) => facts[id]);
+    const vals = fs.map((f) => q.cat.get(f));
+    const max = Math.max(...vals.map(Math.abs)) || 1;
+    ["cmp-a", "cmp-b"].forEach((el, n) => {
+      const card = $(el);
+      card.disabled = true;
+      card.classList.add("revealed", n === q.win ? "win" : "lose");
+      if (n === side) card.classList.add(ok ? "right" : "wrong");
+      card.querySelector(".cmp-val").textContent = q.cat.show(vals[n], fs[n]);
+      // Bars for amounts; for latitude and height differences a bar adds little.
+      const bar = card.querySelector(".cmp-bar i");
+      const share = q.cat.id === "cap" ? 0 : Math.max(0.02, Math.abs(vals[n]) / max);
+      card.querySelector(".cmp-bar").hidden = q.cat.id === "cap";
+      requestAnimationFrame(() => (bar.style.width = `${share * 100}%`));
+    });
+    // Size question: redraw both outlines at the same scale.
+    if (q.cat.id === "area") {
+      const s = Math.min(...q.scales);
+      ["cmp-a", "cmp-b"].forEach((el, n) => {
+        const k = s / q.scales[n];
+        const path = $(el).querySelector(".shape");
+        if (k < 0.999) requestAnimationFrame(() => (path.style.transform = `scale(${k})`));
+        $(el).querySelector(".cmp-scale").textContent = "Shown to scale";
+      });
+    }
+    const w = q.win, l = 1 - w;
+    const a = vals[w], b = vals[l];
+    const amount = q.cat.diff != null ? Math.abs(a - b) : b > 0 ? a / b : 0;
+    q.factText = capFirst(q.cat.fact(nameOf(q.ids[w]), nameOf(q.ids[l]), amount, fs[w], fs[l]));
+    $("cmp-verdict").textContent = ok ? "Correct!" : `Not quite. It's ${nameOf(q.ids[w])}.`;
+    $("cmp-verdict").className = "cmp-verdict " + (ok ? "ok" : "bad");
+    $("cmp-fact").textContent = q.factText;
+    $("cmp-next").textContent = cmp.i + 1 >= cmp.qs.length ? "See your score →" : "Next question →";
+    $("cmp-result").classList.add("show");
+    $("cmp-next").focus({ preventScroll: true });
+  }
+  $("cmp-a").addEventListener("click", () => pickCompare(0));
+  $("cmp-b").addEventListener("click", () => pickCompare(1));
+  $("cmp-next").addEventListener("click", () => {
+    if (!cmp || cmp.qs[cmp.i].picked == null) return;
+    cmp.i++;
+    if (cmp.i >= cmp.qs.length) finishCompare(); else renderCompare();
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (!$("compare").classList.contains("active") || !cmp || !$("cmp-end").hidden) return;
+    const q = cmp.qs[cmp.i];
+    if (q.picked == null && (ev.key === "ArrowLeft" || ev.key === "1")) pickCompare(0);
+    else if (q.picked == null && (ev.key === "ArrowRight" || ev.key === "2")) pickCompare(1);
+  });
+  function finishCompare() {
+    const total = cmp.qs.length, score = cmp.right;
+    const time = Math.round(performance.now() - cmp.t0);
+    $("cmp-end-score").textContent = `${score} / ${total}`;
+    const best = store.get(CMP_BEST);
+    const better = !best || score > best.score || (score === best.score && time < best.time);
+    if (better) store.set(CMP_BEST, { score, max: total, time });
+    $("cmp-end-best").textContent = (better ? (best ? "New personal best! " : "") : `Your best: ${best.score}/${best.max}. `) +
+      (cmp.best > 2 ? `Longest streak: ${cmp.best} in a row.` : "");
+    $("cmp-end-list").replaceChildren(...cmp.qs.map((q) => {
+      const li = document.createElement("li");
+      const ok = q.picked === q.win;
+      li.className = "rv " + (ok ? "s1" : "s4");
+      const text = document.createElement("span"); text.className = "rv-text";
+      const b = document.createElement("b"); b.textContent = `${q.cat.icon} ${plain(q.ids[0])} vs ${plain(q.ids[1])}`;
+      const small = document.createElement("small"); small.textContent = `${q.cat.q} ${q.factText}`;
+      text.append(b, small);
+      const tag = document.createElement("span"); tag.className = "rv-tag"; tag.textContent = ok ? "Right" : "Wrong";
+      li.append(text, tag);
+      return li;
+    }));
+    $("cmp-end").hidden = false;
+  }
+
+  // Home card art: Mongolia vs China.
+  ready.then(() => {
+    for (const [el, id] of [["cmp-art-a", "MNG"], ["cmp-art-b", "CHN"]]) if (byId.get(id)) shapeSvg($(el), byId.get(id), 200, 160, 8);
+  });
 }
