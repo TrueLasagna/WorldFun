@@ -1153,32 +1153,54 @@
   // Each question type: how to read the number, how big a gap makes a fair
   // question (so rounding or data age never flips the answer), and how to say it.
   const CMP_CATS = [
-    { id: "area", sub: "Total area, land and water", icon: "📏", label: "Size", q: "Which country is bigger?", get: (f) => f.a, ratio: 1.2,
+    { id: "area", grp: "size", sub: "Total area, land and water", icon: "📏", label: "Size", q: "Which country is bigger?", get: (f) => f.a, ratio: 1.2,
       show: (v) => `${bigNum(v)} km²`, fact: (w, l, r) => `${w} is about ${times(r)} the size of ${l}.` },
-    { id: "pop", sub: "People living there, 2025", icon: "👥", label: "Population", q: "Which country has more people?", get: (f) => f.p, ratio: 1.25,
+    { id: "pop", grp: "people", sub: "People living there, 2025", icon: "👥", label: "Population", q: "Which country has more people?", get: (f) => f.p, ratio: 1.25,
       show: (v) => `${bigNum(v)} people`, fact: (w, l, r) => `${w} has about ${times(r)} as many people as ${l}.` },
-    { id: "gdp", sub: "Total GDP in US dollars, 2025", icon: "💰", label: "Economy", q: "Which country has the bigger economy?", get: (f) => f.g, ratio: 1.3,
+    { id: "gdp", grp: "money", sub: "Total GDP in US dollars, 2025", icon: "💰", label: "Economy", q: "Which country has the bigger economy?", get: (f) => f.g, ratio: 1.3,
       show: (v) => `$${bigNum(v)} GDP`, fact: (w, l, r) => `${poss(w)} economy is about ${times(r)} the size of ${poss(l)}.` },
-    { id: "gdppc", sub: "GDP per person in US dollars, 2025", icon: "💵", label: "Wealth", q: "Which country is richer per person?", get: (f) => (f.g && f.p ? f.g / f.p : null), ratio: 1.3,
+    { id: "gdppc", grp: "money", sub: "GDP per person in US dollars, 2025", icon: "💵", label: "Wealth", q: "Which country is richer per person?", get: (f) => (f.g && f.p ? f.g / f.p : null), ratio: 1.3,
       show: (v) => `$${nf(Math.round(v / 100) * 100)} per person`, fact: (w, l, r) => `GDP per person in ${w} is about ${times(r)} that of ${l}.` },
-    { id: "dens", sub: "People per square kilometre", icon: "🏙️", label: "Crowding", q: "Which country is more crowded?", get: (f) => (f.p && f.a ? f.p / f.a : null), ratio: 1.3,
+    { id: "dens", grp: "people", sub: "People per square kilometre", icon: "🏙️", label: "Crowding", q: "Which country is more crowded?", get: (f) => (f.p && f.a ? f.p / f.a : null), ratio: 1.3,
       show: (v) => `${v >= 10 ? nf(Math.round(v)) : nf(v, 1)} people per km²`, fact: (w, l, r) => `${w} fits about ${times(r)} as many people into each km² as ${l}.` },
-    { id: "hp", sub: "The highest point above sea level", icon: "🏔️", label: "Mountains", q: "Which country has the higher mountain?", get: (f) => (f.hp ? f.hp[1] : null), diff: 300,
+    { id: "hp", grp: "height", sub: "The highest point above sea level", icon: "🏔️", label: "Mountains", q: "Which country has the higher mountain?", get: (f) => (f.hp ? f.hp[1] : null), diff: 300,
       show: (v, f) => `${f.hp[0]} · ${nf(v)} m`, detail: true,
       fact: (w, l, d, fw, fl) => `${fw.hp[0]} in ${w} stands ${nf(d)} m higher than ${fl.hp[0]}, the top of ${l}.` },
-    { id: "me", sub: "Average height of the land above sea level", icon: "⛰️", label: "Elevation", q: "Which country sits higher on average?", get: (f) => f.me, diff: 150,
+    { id: "me", grp: "height", sub: "Average height of the land above sea level", icon: "⛰️", label: "Elevation", q: "Which country sits higher on average?", get: (f) => f.me, diff: 150,
       show: (v) => `${nf(v)} m on average`, fact: (w, l, d) => `On average, the land in ${w} is ${nf(d)} m higher above sea level than in ${l}.` },
-    { id: "co", sub: "Length of the sea coast", icon: "🌊", label: "Coastline", q: "Which country has the longer coastline?", get: (f) => f.co, ratio: 1.5, zeroOk: true,
+    { id: "co", grp: "size", sub: "Length of the sea coast", icon: "🌊", label: "Coastline", q: "Which country has the longer coastline?", get: (f) => f.co, ratio: 1.5, zeroOk: true,
       show: (v) => (v === 0 ? "Landlocked, no coast" : `${bigNum(v)} km of coast`),
       fact: (w, l, r, fw, fl) => (fl.co === 0 ? `${l} is landlocked: it has no coastline at all.` : `${poss(w)} coastline is about ${times(r)} as long as ${poss(l)}.`) },
-    { id: "le", sub: "Average life expectancy at birth", icon: "❤️", label: "Life expectancy", q: "Where do people live longer?", get: (f) => f.le, diff: 3,
+    { id: "le", grp: "health", sub: "Average life expectancy at birth", icon: "❤️", label: "Life expectancy", q: "Where do people live longer?", get: (f) => f.le, diff: 3,
       show: (v) => `${nf(v, 1)} years`, fact: (w, l, d) => `People in ${w} live about ${nf(d, 1)} years longer on average than in ${l}.` },
-    { id: "nb", sub: "Countries it shares a land border with", icon: "🗺️", label: "Neighbours", q: "Which country has more neighbours?", get: (f) => (f.nb ? f.nb.length : null), diff: 2,
+    { id: "nb", grp: "size", sub: "Countries it shares a land border with", icon: "🗺️", label: "Neighbours", q: "Which country has more neighbours?", get: (f) => (f.nb ? f.nb.length : null), diff: 2,
       show: (v) => (v === 0 ? "No land borders" : `Borders ${v} ${v === 1 ? "country" : "countries"}`),
       fact: (w, l, d, fw, fl) => `${w} shares a land border with ${fw.nb.length} countries${fl.nb.length ? `, ${l} with ${fl.nb.length}` : `, while ${l} has none`}.` },
-    { id: "cap", sub: "Distance of the capital from the equator, going north", icon: "🧭", label: "Capitals", q: "Whose capital city is further north?", get: (f) => (f.cap ? f.cap[1] : null), diff: 3,
+    { id: "cap", grp: "place", sub: "Distance of the capital from the equator, going north", icon: "🧭", label: "Capitals", q: "Whose capital city is further north?", get: (f) => (f.cap ? f.cap[1] : null), diff: 3,
       show: (v, f) => `${f.cap[0]} · ${ns(v)}`, detail: true,
       fact: (w, l, d, fw, fl) => `${fw.cap[0]} is about ${nf(Math.round((d * 111) / 10) * 10)} km further north than ${fl.cap[0]}.` },
+    { id: "ma", grp: "health", sub: "Median age of the population", icon: "🎂", label: "Age", q: "Whose population is older?", get: (f) => f.ma, diff: 4,
+      show: (v) => `Median age ${nf(v, 1)}`, fact: (w, l, d, fw, fl) => `Half the people in ${w} are older than ${nf(fw.ma, 0)}; in ${l} the middle age is ${nf(fl.ma, 0)}.` },
+    { id: "fr", grp: "people", sub: "Average number of children per woman", icon: "👶", label: "Families", q: "Where do families have more children?", get: (f) => f.fr, diff: 0.6,
+      show: (v) => `${nf(v, 1)} children per woman`, fact: (w, l, d) => `Women in ${w} have about ${nf(d, 1)} more children on average than in ${l}.` },
+    { id: "fo", grp: "nature", sub: "Share of the land covered by forest", icon: "🌳", label: "Forests", q: "Which country is more covered in forest?", get: (f) => f.fo, diff: 12,
+      show: (v) => `${nf(v, 0)}% forest`, fact: (w, l, d, fw, fl) => `About ${nf(fw.fo, 0)}% of ${w} is forest, against ${nf(fl.fo, 0)}% of ${l}.` },
+    { id: "ur", grp: "people", sub: "Share of people living in towns and cities", icon: "🏘️", label: "Cities", q: "Where do more people live in cities?", get: (f) => f.ur, diff: 12,
+      show: (v) => `${nf(v, 0)}% in cities`, fact: (w, l, d, fw, fl) => `${nf(fw.ur, 0)}% of people in ${w} live in towns and cities, against ${nf(fl.ur, 0)}% in ${l}.` },
+    { id: "in", grp: "tech", sub: "Share of people who use the internet", icon: "🌐", label: "Internet", q: "Where are more people online?", get: (f) => f.in, diff: 12,
+      show: (v) => `${nf(v, 0)}% online`, fact: (w, l, d, fw, fl) => `${nf(fw.in, 0)}% of people in ${w} use the internet, against ${nf(fl.in, 0)}% in ${l}.` },
+    { id: "ph", grp: "tech", sub: "Mobile phone subscriptions per 100 people", icon: "📱", label: "Phones", q: "Which country has more mobile phones per person?", get: (f) => f.ph, diff: 25,
+      show: (v) => `${nf(v, 0)} phones per 100 people`, fact: (w, l, d, fw, fl) => `${w} has about ${nf(fw.ph, 0)} mobile subscriptions for every 100 people; ${l} has ${nf(fl.ph, 0)}.` },
+    { id: "ap", grp: "travel", sub: "Number of airports and airfields", icon: "✈️", label: "Airports", q: "Which country has more airports?", get: (f) => f.ap, ratio: 1.5,
+      show: (v) => `${nf(v)} ${v === 1 ? "airport" : "airports"}`, fact: (w, l, r, fw, fl) => `${w} has ${nf(fw.ap)} airports and airfields, ${l} has ${nf(fl.ap)}.` },
+    { id: "rw", grp: "travel", sub: "Total length of railway track", icon: "🚆", label: "Railways", q: "Which country has more railway track?", get: (f) => f.rw, ratio: 1.5,
+      show: (v) => `${bigNum(v)} km of track`, fact: (w, l, r) => `${poss(w)} railways are about ${times(r)} as long as ${poss(l)}.` },
+    { id: "al", grp: "habits", sub: "Litres of pure alcohol per adult each year", icon: "🍷", label: "Drinking", q: "Where do people drink more alcohol?", get: (f) => f.al, diff: 2,
+      show: (v) => (v === 0 ? "Almost none" : `${nf(v, 1)} litres a year`), fact: (w, l, d) => `Adults in ${w} drink about ${nf(d, 1)} litres more pure alcohol a year than in ${l}.` },
+    { id: "sm", grp: "habits", sub: "Share of adults who use tobacco", icon: "🚬", label: "Smoking", q: "Where do more people smoke?", get: (f) => f.sm, diff: 6,
+      show: (v) => `${nf(v, 0)}% use tobacco`, fact: (w, l, d, fw, fl) => `About ${nf(fw.sm, 0)}% of adults in ${w} use tobacco, against ${nf(fl.sm, 0)}% in ${l}.` },
+    { id: "co2", grp: "nature", sub: "Tonnes of CO₂ per person each year", icon: "🏭", label: "Emissions", q: "Who emits more CO₂ per person?", get: (f) => (f.co2 && f.p ? (f.co2 * 1e6) / f.p : null), ratio: 1.4,
+      show: (v) => `${v >= 10 ? nf(v, 0) : nf(v, 1)} t per person`, fact: (w, l, r) => `Each person in ${w} accounts for about ${times(r)} as much CO₂ as someone in ${l}.` },
   ];
   // Is this a fair question? Returns the winner's index (0 or 1) or -1.
   function judge(cat, fa, fb) {
@@ -1191,25 +1213,31 @@
   }
   function makeRound() {
     const pool = features.filter((f) => f.properties.p && facts[f.id]).map((f) => f.id);
-    const used = new Set(), qs = [], catCount = {};
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const used = new Set(), qs = [], grpCount = {};
+    // Pick the question types first: each at most once a round, never two of
+    // a kind in a row (population then crowding), and no kind more than twice.
+    const cats = CMP_CATS.slice().sort(() => Math.random() - 0.5);
     let last = null;
-    for (let tries = 0; qs.length < CMP_ROUND && tries < 2000; tries++) {
-      const a = pool[Math.floor(Math.random() * pool.length)];
-      if (used.has(a)) continue;
-      const fa = facts[a], cont = byId.get(a).properties.c;
-      const roll = Math.random();
-      let cands = roll < 0.45 ? fa.nb || [] : roll < 0.8 ? pool.filter((id) => byId.get(id).properties.c === cont) : pool;
-      cands = cands.filter((id) => id !== a && !used.has(id) && facts[id]);
-      if (!cands.length) continue;
-      const b = cands[Math.floor(Math.random() * cands.length)];
-      const ok = CMP_CATS.filter((c) => c.id !== last && (catCount[c.id] || 0) < 2 && judge(c, fa, facts[b]) >= 0);
-      if (!ok.length) continue;
-      const cat = ok[Math.floor(Math.random() * ok.length)];
-      const pair = Math.random() < 0.5 ? [a, b] : [b, a];
+    while (qs.length < CMP_ROUND && cats.length) {
+      const i = cats.findIndex((c) => c.grp !== last && (grpCount[c.grp] || 0) < 2);
+      if (i < 0) break;
+      const cat = cats.splice(i, 1)[0];
+      // Then a fair pair of countries for it: often neighbours or the same continent.
+      let pair = null;
+      for (let tries = 0; !pair && tries < 400; tries++) {
+        const a = pick(pool);
+        if (used.has(a)) continue;
+        const roll = Math.random(), cont = byId.get(a).properties.c;
+        const cands = (roll < 0.4 ? facts[a].nb || [] : roll < 0.8 ? pool.filter((id) => byId.get(id).properties.c === cont) : pool)
+          .filter((id) => id !== a && !used.has(id) && facts[id] && judge(cat, facts[a], facts[id]) >= 0);
+        if (cands.length) pair = Math.random() < 0.5 ? [a, pick(cands)] : [pick(cands), a];
+      }
+      if (!pair) continue;
       qs.push({ cat, ids: pair, win: judge(cat, facts[pair[0]], facts[pair[1]]) });
-      used.add(a); used.add(b);
-      catCount[cat.id] = (catCount[cat.id] || 0) + 1;
-      last = cat.id;
+      used.add(pair[0]); used.add(pair[1]);
+      grpCount[cat.grp] = (grpCount[cat.grp] || 0) + 1;
+      last = cat.grp;
     }
     return qs;
   }

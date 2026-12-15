@@ -114,6 +114,23 @@ function coords(t) {
       if (co) f.co = num(co[1]);
       const le = text(((fb["People and Society"] || {})["Life expectancy at birth"] || {})["total population"]).match(/([\d.]+) years/);
       if (le) f.le = +le[1];
+      // More numbers for extra question types.
+      const ps = fb["People and Society"] || {}, env = fb.Environment || {}, com = fb.Communications || {}, tr = fb.Transportation || {};
+      const lu = (geo["Land use"] || env["Land use"] || {});
+      const n1 = (o, re) => { const m = text(o).match(re); return m ? num(m[1]) : null; };
+      const set = (k, v) => { if (v != null && isFinite(v)) f[k] = v; };
+      set("ma", n1((ps["Median age"] || {}).total, /^([\d.]+) years/));
+      set("fr", n1(ps["Total fertility rate"], /^([\d.]+) children/));
+      set("fo", n1(lu.forest, /^([\d.]+)%/));
+      set("ur", n1((ps.Urbanization || env.Urbanization || {})["urban population"], /^([\d.]+)% of total/));
+      set("in", n1((com["Internet users"] || {})["percent of population"], /^([\d.]+)%/));
+      set("ph", n1((com["Telephones - mobile cellular"] || {})["subscriptions per 100 inhabitants"], /^([\d,.]+)/));
+      set("ap", n1(tr.Airports, /^([\d,]+)/));
+      set("rw", n1((tr.Railways || {}).total, /^([\d,.]+) km/));
+      set("al", n1((ps["Alcohol consumption per capita"] || {}).total, /^([\d.]+) liters/));
+      set("sm", n1((ps["Tobacco use"] || {}).total, /^([\d.]+)%/));
+      const co2 = text((env["Carbon dioxide emissions"] || {})["total emissions"]).match(/^([\d,.]+) (million|billion) metric/);
+      if (co2) f.co2 = num(co2[1]) * (co2[2] === "billion" ? 1000 : 1);
       const cap = (fb.Government || {}).Capital || {};
       const xy = coords(text(cap["geographic coordinates"]));
       const capName = text(cap.name).split(/[;(]/)[0].trim();
@@ -129,5 +146,5 @@ function coords(t) {
   }
   fs.writeFileSync(path.join(root, "data/facts.json"), JSON.stringify(out));
   const missing = (k) => playable.filter((g) => out[g.id][k] == null).map((g) => g.id);
-  for (const k of ["a", "p", "g", "hp", "me", "co", "le", "cap", "nb"]) console.log(k, "missing:", missing(k).join(" ") || "none");
+  for (const k of ["a", "p", "g", "hp", "me", "co", "le", "cap", "nb", "ma", "fr", "fo", "ur", "in", "ph", "ap", "rw", "al", "sm", "co2"]) console.log(k, "missing:", missing(k).join(" ") || "none");
 })();

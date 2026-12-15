@@ -48,10 +48,13 @@ Typed answers also accept other names (USA, UK, Burma, Ivory Coast…) from
 
 ## Compare
 
-Two countries, one question (area, population, GDP, GDP per person, density,
-highest point, mean elevation, coastline, life expectancy, land neighbours,
-capital latitude). Pick one, then both numbers are revealed with a fact. 10
-questions a round. A question is only asked when the gap is clear (e.g. at
+Two countries, one question from 22 types (area, population, GDP, GDP per
+person, density, highest point, mean elevation, coastline, life expectancy,
+land neighbours, capital latitude, median age, children per woman, forest
+cover, city dwellers, internet use, mobile phones, airports, railways, alcohol,
+tobacco, CO₂ per person). Pick one, then both numbers are revealed with a fact.
+10 questions a round. Each type is used at most once a round, and similar types
+(e.g. population and crowding) never come back to back. A question is only asked when the gap is clear (e.g. at
 least 1.25× for population, 300 m for highest points), so rounding or the age
 of the data can't flip the answer.
 
