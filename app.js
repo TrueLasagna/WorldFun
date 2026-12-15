@@ -1640,10 +1640,6 @@
       ? `${g} ${g === 1 ? "guess" : "guesses"}; the shortest way needs ${trip.min}.` + (trip.hints.length ? ` ${trip.hints.length} ${trip.hints.length === 1 ? "hint" : "hints"} used.` : "")
       : "Here is one of the shortest ways:";
     $("t-end-path").textContent = (won ? linkedRoute() : trip.reveal).map(tripName).join(" → ");
-    $("t-st-played").textContent = st.played;
-    $("t-st-won").textContent = st.won;
-    $("t-st-perfect").textContent = st.perfect;
-    $("t-st-streak").textContent = st.streak;
     setTimeout(() => { if (trip && trip.done) { $("t-end").hidden = false; $("t-form").hidden = true; } }, won ? 1100 : 700);
   }
   $("t-share").addEventListener("click", async () => {

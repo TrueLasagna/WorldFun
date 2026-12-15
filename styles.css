@@ -720,3 +720,20 @@ a.primary { display: inline-flex; align-items: center; text-decoration: none; }
   .gc-trip { min-height: 360px; }
   .trip-art { top: auto; bottom: 10px; transform: none; width: 92%; height: 48%; right: 4%; }
 }
+
+/* Compare and Road Trip: two small cards side by side */
+.gc-compare, .gc-trip { grid-column: auto; min-height: 0; height: 200px; padding: 24px 26px; gap: 6px; }
+.gc-compare .gc-title, .gc-trip .gc-title { font-size: clamp(22px, 2.2vw, 28px); }
+.gc-compare .gc-desc, .gc-trip .gc-desc { max-width: 20ch; font-size: 15px; }
+.gc-compare .gc-go, .gc-trip .gc-go { padding-top: 0; }
+.cmp-art { right: 5%; width: 46%; height: 56%; gap: 6px; }
+.cmp-art span { width: 34px; height: 34px; font-size: 12px; }
+.trip-art { right: 2%; width: 58%; height: 94%; }
+.trip-art .road { stroke-width: 2.5; }
+.trip-art circle { r: 4; stroke-width: 2; }
+@media (max-width: 860px) {
+  .gc-compare, .gc-trip { height: auto; min-height: 180px; }
+  .gc-compare .gc-desc, .gc-trip .gc-desc { max-width: 14ch; }
+  .cmp-art { top: 50%; bottom: auto; transform: translateY(-50%); width: 42%; height: 50%; right: 4%; }
+  .trip-art { top: 50%; bottom: auto; transform: translateY(-50%); width: 48%; height: 80%; right: 3%; }
+}
