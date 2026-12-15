@@ -1404,9 +1404,11 @@
     $("cmp-end").hidden = false;
   }
 
-  // Home card art: Mongolia vs China.
+  // Home card art: a different well-known pair on each visit.
+  const CMP_ART = [["BRA", "ARG"], ["FRA", "ESP"], ["ITA", "GRC"], ["USA", "MEX"], ["EGY", "TUR"], ["DEU", "POL"], ["CAN", "AUS"], ["PER", "COL"]];
   ready.then(() => {
-    for (const [el, id] of [["cmp-art-a", "MNG"], ["cmp-art-b", "CHN"]]) if (byId.get(id)) shapeSvg($(el), byId.get(id), 200, 160, 8);
+    const pair = CMP_ART[Math.floor(Math.random() * CMP_ART.length)];
+    pair.forEach((id, n) => { if (byId.get(id)) shapeSvg($(n ? "cmp-art-b" : "cmp-art-a"), byId.get(id), 200, 160, 8); });
   });
 
   // ---------- Road Trip ----------
