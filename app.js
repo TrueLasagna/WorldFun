@@ -1081,7 +1081,7 @@
     $("flag-art").replaceChildren(...CARD_FLAGS.map((c) => { const i = new Image(); i.alt = ""; i.src = `flags/${c}.svg`; i.loading = "lazy"; return i; }));
     // One tile per region, with Map and Flags buttons
     const grid = $("cont-grid");
-    for (const region of REGIONS) {
+    if (grid) for (const region of REGIONS) {
       const n = features.filter((f) => inRegion(f, region)).length;
       const tile = document.createElement("div");
       tile.className = "cont"; tile.style.setProperty("--c", region.color);

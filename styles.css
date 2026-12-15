@@ -737,3 +737,19 @@ a.primary { display: inline-flex; align-items: center; text-decoration: none; }
   .cmp-art { top: 50%; bottom: auto; transform: translateY(-50%); width: 42%; height: 50%; right: 4%; }
   .trip-art { top: 50%; bottom: auto; transform: translateY(-50%); width: 48%; height: 80%; right: 3%; }
 }
+
+/* One colour scheme for every game card */
+.gc-daily, .gc-trip, .gc-compare, .gc-map, .gc-flags {
+  border-color: #1d4468;
+  background: radial-gradient(500px 340px at 85% 70%, #8fd3ff14, transparent 70%), linear-gradient(160deg, #0f3459, #071d33);
+}
+.gc-daily:hover, .gc-trip:hover { border-color: var(--sky); }
+.gc-daily .gc-tag, .gc-trip .gc-tag { color: var(--sky); }
+.gc-daily .daily-no { color: var(--sky); background: #8fd3ff22; }
+.daily-art path { fill: #8fd3ff14; stroke: var(--sky); }
+.gc-q { text-shadow: 0 10px 40px #8fd3ff66; }
+.gc-status { background: var(--sky); color: #06223a; box-shadow: 0 6px 20px #8fd3ff40; }
+.gc-daily.played .gc-status { background: #8fd3ff22; color: var(--sky); }
+.map-art .ma.on { fill: var(--sky); filter: drop-shadow(0 0 8px #8fd3ffaa); }
+.cmp-art span { background: var(--sky); color: #06223a; box-shadow: 0 6px 24px #8fd3ff55; }
+.trip-art .c, .trip-art .c.from, .trip-art .c.to { fill: #8fd3ff14; stroke: #8fd3ff99; }
