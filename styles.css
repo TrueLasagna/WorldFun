@@ -766,3 +766,8 @@ body::before {
 .daily-art .small path { fill: #8fd3ff0a; stroke: #8fd3ff88; stroke-width: 1.5; stroke-dasharray: 5 5; }
 @media (max-width: 860px) { .daily-art { width: 74%; height: 52%; } }
 @media (max-width: 860px) { .daily-art g:nth-child(2) { display: none; } }
+
+/* Game pages (/country-guesser/ and so on) */
+.about-page h2 { margin-top: 36px; }
+.about-page .about-list a { color: var(--sky); font-weight: 600; }
+.about-page ol.about-list { gap: 8px; }

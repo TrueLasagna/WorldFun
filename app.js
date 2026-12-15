@@ -1716,4 +1716,11 @@
     svg.append("path").attr("class", "road").attr("d", d3.line().curve(d3.curveCatmullRom)(pts));
     svg.append("g").selectAll("circle").data(pts).join("circle").attr("r", 6).attr("cx", (p) => p[0]).attr("cy", (p) => p[1]);
   });
+
+  // Links from the game pages (/country-guesser/ and so on) open a game directly.
+  if (location.hash === "#compare") openCompare();
+  else if (location.hash === "#map" || location.hash === "#flags") {
+    const card = document.querySelector(`[data-mode="${location.hash.slice(1)}"]`);
+    if (card) card.click();
+  }
 }
