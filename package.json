@@ -6,6 +6,7 @@
   "scripts": {
     "build:data": "node scripts/build-data.js && node scripts/build-aliases.js && node scripts/build-facts.js",
     "build:icon": "node scripts/build-icon.mjs",
+    "build:bg": "node scripts/build-bg.mjs",
     "start": "npx --yes serve -l 3000 ."
   },
   "devDependencies": {

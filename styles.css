@@ -753,3 +753,16 @@ a.primary { display: inline-flex; align-items: center; text-decoration: none; }
 .map-art .ma.on { fill: var(--sky); filter: drop-shadow(0 0 8px #8fd3ffaa); }
 .cmp-art span { background: var(--sky); color: #06223a; box-shadow: 0 6px 24px #8fd3ff55; }
 .trip-art .c, .trip-art .c.from, .trip-art .c.to { fill: #8fd3ff14; stroke: #8fd3ff99; }
+
+/* Faint country outlines behind every page */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: url("/bg-outlines.svg") center / cover no-repeat;
+}
+@media (max-aspect-ratio: 1 / 1) { body::before { background-image: url("/bg-outlines-tall.svg"); } }
+
+/* Daily card: several mystery countries */
+.daily-art { right: -4%; bottom: -6%; width: 66%; height: 74%; }
+.daily-art .small path { fill: #8fd3ff0a; stroke: #8fd3ff88; stroke-width: 1.5; stroke-dasharray: 5 5; }
+@media (max-width: 860px) { .daily-art { width: 74%; height: 52%; } }
+@media (max-width: 860px) { .daily-art g:nth-child(2) { display: none; } }

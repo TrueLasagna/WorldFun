@@ -1065,11 +1065,18 @@
   const ICONIC = ["ITA", "JPN", "AUS", "IND", "MEX", "GBR", "NZL", "EGY", "BRA", "ISL", "MDG", "TUR", "ARG", "THA"];
   const CARD_FLAGS = ["jp", "br", "ca", "za", "kr", "gb", "in", "mx", "se", "ke", "ar", "np", "it", "au", "gr", "ng"];
   function drawHomeArt() {
-    const pick = ICONIC[Math.floor(Math.random() * ICONIC.length)];
-    if (byId.get(pick)) outline($("daily-art"), byId.get(pick), 400, 400, 10);
-    document.querySelectorAll(".deco").forEach((el) => {
-      const f = byId.get(el.dataset.iso);
-      if (f) outline(el, f, el.clientWidth || 300, el.clientHeight || 500, 4);
+    // Daily card: a few mystery countries scattered, one big one behind the "?".
+    const picks = shuffle(ICONIC.slice()).slice(0, 4);
+    const boxes = [[150, 120, 250, 280, 0], [10, 250, 140, 150, -8], [190, 0, 150, 120, 6], [40, 70, 110, 120, 10]];
+    const dart = d3.select("#daily-art").attr("viewBox", "0 0 400 400");
+    dart.selectAll("*").remove();
+    picks.forEach((id, n) => {
+      const f = byId.get(id);
+      if (!f) return;
+      const [x, y, w, h, r] = boxes[n], main = mainPart(f);
+      dart.append("g").attr("transform", `translate(${x},${y}) rotate(${r} ${w / 2} ${h / 2})`)
+        .attr("class", n ? "small" : "big")
+        .append("path").attr("d", d3.geoPath(fitFlat(main, w, h, 6))(main));
     });
     // Country Guesser: Europe with one country found
     const eu = regionById.europe, W = 400, H = 400;
