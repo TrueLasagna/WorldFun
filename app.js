@@ -1408,4 +1408,307 @@
   ready.then(() => {
     for (const [el, id] of [["cmp-art-a", "MNG"], ["cmp-art-b", "CHN"]]) if (byId.get(id)) shapeSvg($(el), byId.get(id), 200, 160, 8);
   });
+
+  // ---------- Road Trip ----------
+  // Get from one country to another over land borders. Name the countries in
+  // between; each guess is coloured by how far it is off a shortest route.
+  // The trip is done when the guessed countries link start and end.
+  const TRIP_STATS = "worldfun.trip.stats";
+  let trip = null, tripGraph = null, tripDims = { w: 0, h: 0 }, tripProj = null;
+  function buildTripGraph() {
+    const g = new Map();
+    const add = (a, b) => { if (!g.has(a)) g.set(a, new Set()); g.get(a).add(b); };
+    for (const [id, f] of Object.entries(facts)) {
+      if (!byId.get(id)) continue;
+      for (const n of f.nb || []) if (byId.get(n)) { add(id, n); add(n, id); }
+    }
+    return g;
+  }
+  // Land-border steps from one country to every other it can reach.
+  function hops(from, allowed) {
+    const d = new Map([[from, 0]]), q = [from];
+    while (q.length) {
+      const c = q.shift();
+      for (const n of tripGraph.get(c) || []) {
+        if (d.has(n) || (allowed && !allowed.has(n))) continue;
+        d.set(n, d.get(c) + 1); q.push(n);
+      }
+    }
+    return d;
+  }
+  function newTrip() {
+    // Start and end are countries big enough to see on the map.
+    const big = (id) => byId.get(id).properties.p && (facts[id].a || 0) >= 2000;
+    const starts = [...tripGraph.keys()].filter(big);
+    for (let tries = 0; tries < 500; tries++) {
+      const from = starts[Math.floor(Math.random() * starts.length)];
+      const dFrom = hops(from);
+      // 2 to 5 countries in between; shorter trips come up more often.
+      const want = [3, 3, 3, 4, 4, 4, 5, 5, 6][Math.floor(Math.random() * 9)];
+      const ends = [...dFrom].filter(([id, d]) => d === want && big(id)).map(([id]) => id);
+      if (!ends.length) continue;
+      const to = ends[Math.floor(Math.random() * ends.length)];
+      const dTo = hops(to);
+      const D = dFrom.get(to), min = D - 1;
+      return { from, to, dFrom, dTo, D, min, max: min + 4, guesses: [], hints: [], done: false, won: false };
+    }
+    return null;
+  }
+  // 1 = on a shortest route, 2 = one step out of the way, 3 = off course.
+  function tripScore(id) {
+    const a = trip.dFrom.get(id), b = trip.dTo.get(id);
+    if (a == null || b == null) return 3;
+    const extra = a + b - trip.D;
+    return extra === 0 ? 1 : extra <= 1 ? 2 : 3;
+  }
+  // A shortest route through the guessed countries, if they link start and end.
+  function linkedRoute(extra = []) {
+    const allowed = new Set([trip.to, ...trip.guesses, ...extra]);
+    const prev = new Map([[trip.from, null]]), q = [trip.from];
+    while (q.length) {
+      const c = q.shift();
+      if (c === trip.to) break;
+      for (const n of tripGraph.get(c) || []) if (allowed.has(n) && !prev.has(n)) { prev.set(n, c); q.push(n); }
+    }
+    if (!prev.has(trip.to)) return null;
+    const path = [];
+    for (let c = trip.to; c; c = prev.get(c)) path.unshift(c);
+    return path;
+  }
+  // A shortest route that uses as many of the guesses as possible.
+  function bestRoute() {
+    const guessed = new Set(trip.guesses);
+    const path = [trip.from];
+    let c = trip.from;
+    while (c !== trip.to) {
+      const steps = [...tripGraph.get(c)].filter((n) => trip.dTo.get(n) === trip.dTo.get(c) - 1);
+      c = steps.find((n) => guessed.has(n)) || steps[Math.floor(Math.random() * steps.length)];
+      path.push(c);
+    }
+    return path;
+  }
+
+  // The main landmass of each country, as one shape to frame or centre on.
+  const asGeom = (g) => (g.type === "Feature" ? g.geometry : g);
+  const mainParts = (ids) => ({ type: "GeometryCollection", geometries: ids.map((id) => asGeom(mainPart(byId.get(id)))) });
+  const tsvg = d3.select("#tmap");
+  const tLayer = tsvg.append("g");
+  const tzoom = d3.zoom().scaleExtent([0.4, 16]).clickDistance(6).on("zoom", (ev) => tLayer.attr("transform", ev.transform));
+  tsvg.call(tzoom);
+  $("t-zin").addEventListener("click", () => tsvg.transition().call(tzoom.scaleBy, 1.6));
+  $("t-zout").addEventListener("click", () => tsvg.transition().call(tzoom.scaleBy, 1 / 1.6));
+  $("t-zreset").addEventListener("click", () => tsvg.transition().call(tzoom.transform, d3.zoomIdentity));
+
+  function drawTrip(refit) {
+    const box = $("t-wrap").getBoundingClientRect();
+    const w = box.width, h = box.height;
+    if (refit || !tripProj || Math.abs(w - tripDims.w) > 2 || Math.abs(h - tripDims.h) > 2) {
+      tripDims = { w, h };
+      // Frame the start, the end and one shortest route, leaving room for the panel.
+      // Countries in between count by their centre, so a huge one (Russia)
+      // doesn't shrink the rest.
+      const route = bestRoute(), frame = mainParts([trip.from, trip.to]);
+      for (const id of route.slice(1, -1)) frame.geometries.push({ type: "Point", coordinates: d3.geoCentroid(mainPart(byId.get(id))) });
+      const [lon, lat] = d3.geoCentroid(frame);
+      const panel = Math.min(h * 0.45, ($("t-form").offsetHeight || 150) + 30);
+      tripProj = d3.geoAzimuthalEqualArea().rotate([-lon, -lat]).clipAngle(90)
+        .fitExtent([[40, 70], [Math.max(60, w - 40), Math.max(120, h - panel)]], frame);
+      tsvg.call(tzoom.transform, d3.zoomIdentity);
+    }
+    tsvg.attr("viewBox", `0 0 ${w} ${h}`);
+    const path = d3.geoPath(tripProj);
+    tLayer.selectAll("*").remove();
+    tLayer.append("path").attr("class", "graticule").attr("d", path(d3.geoGraticule10()));
+    // All land as one quiet shape: no borders, so the map shows where land is
+    // but not which countries are there.
+    tLayer.append("g").selectAll("path").data(features).join("path").attr("class", "land").attr("d", path);
+    const shown = [
+      ...trip.hints.filter((id) => !trip.guesses.includes(id)).map((id) => [id, "hint"]),
+      ...trip.guesses.map((id) => [id, "s" + tripScore(id)]),
+      ...(trip.done && !trip.won ? trip.reveal.filter((id) => !trip.guesses.includes(id) && id !== trip.from && id !== trip.to).map((id) => [id, "missed"]) : []),
+      [trip.from, "from"], [trip.to, "to"],
+    ];
+    tLayer.append("g").selectAll("path").data(shown).join("path")
+      .attr("class", ([, k]) => "c " + k).attr("d", ([id]) => path(byId.get(id)));
+    // Small countries also get a dot so they can be seen.
+    tLayer.append("g").selectAll("circle").data(shown.filter(([id]) => {
+      const [[x0, y0], [x1, y1]] = path.bounds(byId.get(id));
+      return Math.max(x1 - x0, y1 - y0) < 10;
+    })).join("circle").attr("class", ([, k]) => "dot " + k).attr("r", 6)
+      .attr("cx", ([id]) => (tripProj(d3.geoCentroid(byId.get(id))) || [0, 0])[0])
+      .attr("cy", ([id]) => (tripProj(d3.geoCentroid(byId.get(id))) || [0, 0])[1]);
+    if (trip.done) {
+      const route = trip.won ? linkedRoute() : trip.reveal;
+      const pts = route.map((id) => tripProj(d3.geoCentroid(mainPart(byId.get(id))))).filter(Boolean);
+      tLayer.append("path").attr("class", "t-line").attr("d", d3.line().curve(d3.curveCatmullRom)(pts));
+      tLayer.append("g").selectAll("circle").data(pts).join("circle").attr("class", "t-pin").attr("r", 4)
+        .attr("cx", (p) => p[0]).attr("cy", (p) => p[1]);
+    }
+  }
+
+  const tripName = (id) => byId.get(id).properties.n;
+  function flagLabel(id, cls) {
+    const span = document.createElement("span");
+    span.className = cls;
+    const f = byId.get(id), img = new Image();
+    img.className = "flag"; img.alt = ""; img.src = flagSrc(f);
+    span.append(img, document.createTextNode(f.properties.n));
+    return span;
+  }
+  function renderTrip(refit) {
+    $("t-route").replaceChildren(flagLabel(trip.from, "t-from"), document.createTextNode(" → "), flagLabel(trip.to, "t-to"));
+    const goal = $("t-goal");
+    goal.replaceChildren(document.createTextNode("Travel from "), flagLabel(trip.from, "t-from"),
+      document.createTextNode(" to "), flagLabel(trip.to, "t-to"),
+      document.createTextNode(` over land. The shortest way crosses ${trip.min} ${trip.min === 1 ? "country" : "countries"}.`));
+    $("t-guesses").replaceChildren(...trip.guesses.map((id) => {
+      const c = document.createElement("span");
+      c.className = "t-chip s" + tripScore(id);
+      c.textContent = tripName(id);
+      return c;
+    }));
+    $("t-used").textContent = trip.guesses.length;
+    $("t-max").textContent = trip.max;
+    const left = trip.max - trip.guesses.length;
+    $("t-left").textContent = `${left} ${left === 1 ? "guess" : "guesses"} left`;
+    $("t-hint").disabled = trip.done;
+    $("t-skip").textContent = trip.guesses.length ? "Give up" : "New route";
+    drawTrip(refit);
+  }
+
+  function openTrip() {
+    show("trip");
+    Promise.all([ready, aliasesReady, factsReady()]).then(([, aliases]) => {
+      $("t-loading").hidden = true;
+      if (!dailyIndex) dailyIndex = buildIndex(aliases);
+      if (!tripGraph) tripGraph = buildTripGraph();
+      trip = newTrip();
+      $("t-end").hidden = true;
+      $("t-form").hidden = false;
+      $("t-input").value = "";
+      renderTrip(true);
+      if (matchMedia("(pointer: fine)").matches) $("t-input").focus({ preventScroll: true });
+    });
+  }
+  $("trip-open").addEventListener("click", openTrip);
+  $("t-again").addEventListener("click", openTrip);
+  $("t-skip").addEventListener("click", () => {
+    if (trip && trip.guesses.length && !trip.done) { finishTrip(false); return; }
+    openTrip();
+  });
+  $("t-hint").addEventListener("click", () => {
+    if (!trip || trip.done) return;
+    // Outline (no name) of a country on a shortest route that is not found yet,
+    // next to what is already linked to the start if possible.
+    const route = bestRoute().slice(1, -1).filter((id) => !trip.guesses.includes(id) && !trip.hints.includes(id));
+    if (!route.length) { toast("Every country you need is already on the map", "", null, $("t-toast")); return; }
+    trip.hints.push(route[0]);
+    toast("A country on the way is outlined in yellow", "", null, $("t-toast"));
+    renderTrip(false);
+  });
+
+  function tripGuess(id) {
+    if (!trip || trip.done) return;
+    $("t-input").value = ""; tCloseSugg();
+    const n = tripName(id);
+    if (id === trip.from) { toast(`${n} is where you start`, "bad", null, $("t-toast")); return; }
+    if (id === trip.to) { toast(`${n} is where you're going`, "bad", null, $("t-toast")); return; }
+    if (trip.guesses.includes(id)) { toast(`You already went through ${n}`, "bad", null, $("t-toast")); return; }
+    if (!tripGraph.get(id)) { toast(`${n} has no land borders. Try another country`, "bad", null, $("t-toast")); return; }
+    trip.guesses.push(id);
+    const s = tripScore(id);
+    toast(s === 1 ? `${n}: on a shortest route` : s === 2 ? `${n}: a small detour` : `${n}: off course`, s === 1 ? "good" : "bad", byId.get(id), $("t-toast"));
+    if (linkedRoute()) finishTrip(true);
+    else if (trip.guesses.length >= trip.max) finishTrip(false);
+    else renderTrip(false);
+  }
+
+  function finishTrip(won) {
+    trip.done = true; trip.won = won;
+    if (!won) trip.reveal = bestRoute();
+    const st = store.get(TRIP_STATS) || { played: 0, won: 0, perfect: 0, streak: 0 };
+    const perfect = won && trip.guesses.length === trip.min && !trip.hints.length;
+    st.played++; if (won) st.won++; if (perfect) st.perfect++;
+    st.streak = won ? st.streak + 1 : 0;
+    store.set(TRIP_STATS, st);
+    renderTrip(false);
+    const g = trip.guesses.length;
+    $("t-end-kicker").textContent = `Road Trip · ${tripName(trip.from)} → ${tripName(trip.to)}`;
+    $("t-end-title").textContent = won ? (perfect ? "Perfect route!" : "You made it!") : "Out of fuel";
+    $("t-end-emoji").textContent = trip.guesses.map((id) => ["", "🟩", "🟧", "🟥"][tripScore(id)]).join("") || "—";
+    $("t-end-msg").textContent = won
+      ? `${g} ${g === 1 ? "guess" : "guesses"}; the shortest way needs ${trip.min}.` + (trip.hints.length ? ` ${trip.hints.length} ${trip.hints.length === 1 ? "hint" : "hints"} used.` : "")
+      : "Here is one of the shortest ways:";
+    $("t-end-path").textContent = (won ? linkedRoute() : trip.reveal).map(tripName).join(" → ");
+    $("t-st-played").textContent = st.played;
+    $("t-st-won").textContent = st.won;
+    $("t-st-perfect").textContent = st.perfect;
+    $("t-st-streak").textContent = st.streak;
+    setTimeout(() => { if (trip && trip.done) { $("t-end").hidden = false; $("t-form").hidden = true; } }, won ? 1100 : 700);
+  }
+  $("t-share").addEventListener("click", async () => {
+    const text = `Terrarum Road Trip 🚗 ${tripName(trip.from)} → ${tripName(trip.to)}\n` +
+      `${$("t-end-emoji").textContent} ${trip.won ? `${trip.guesses.length} guesses (shortest ${trip.min})` : "didn't make it"}\nhttps://www.playterrarum.com/#trip`;
+    const done = (label) => { $("t-share").textContent = label; setTimeout(() => ($("t-share").textContent = "Share"), 2000); };
+    try {
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) { await navigator.share({ text }); return; }
+      await navigator.clipboard.writeText(text);
+      done("Copied!");
+    } catch (e) { if (!e || e.name !== "AbortError") done("Couldn't copy"); }
+  });
+
+  // Suggestions under the text box.
+  let tSugg = [], tSuggAt = 0;
+  function tCloseSugg() { tSugg = []; $("t-sugg").hidden = true; $("t-input").setAttribute("aria-expanded", "false"); }
+  function tRenderSugg() {
+    if (!tSugg.length) { tCloseSugg(); return; }
+    $("t-sugg").replaceChildren(...tSugg.map((e, n) => {
+      const li = document.createElement("li");
+      li.setAttribute("role", "option");
+      li.className = n === tSuggAt ? "on" : "";
+      li.textContent = e.label;
+      if (e.alias && e.rank >= 0.5) { const sm = document.createElement("small"); sm.textContent = e.alias; li.append(sm); }
+      li.addEventListener("pointerdown", (ev) => { ev.preventDefault(); tripGuess(e.id); });
+      return li;
+    }));
+    $("t-sugg").hidden = false;
+    $("t-input").setAttribute("aria-expanded", "true");
+  }
+  $("t-input").addEventListener("input", () => { tSugg = suggest($("t-input").value); tSuggAt = 0; tRenderSugg(); });
+  $("t-input").addEventListener("keydown", (ev) => {
+    if (!tSugg.length) return;
+    if (ev.key === "ArrowDown") { tSuggAt = (tSuggAt + 1) % tSugg.length; tRenderSugg(); ev.preventDefault(); }
+    else if (ev.key === "ArrowUp") { tSuggAt = (tSuggAt - 1 + tSugg.length) % tSugg.length; tRenderSugg(); ev.preventDefault(); }
+    else if (ev.key === "Escape") tCloseSugg();
+  });
+  $("t-input").addEventListener("blur", () => setTimeout(tCloseSugg, 100));
+  $("t-form").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    if (!trip || trip.done) return;
+    const text = $("t-input").value;
+    if (tSugg.length) { tripGuess(tSugg[tSuggAt].id); return; }
+    const ids = resolve(text), s = suggest(text);
+    if (ids.length) { tripGuess(ids[0]); return; }
+    if (s.length === 1) { tripGuess(s[0].id); return; }
+    toast(text.trim() ? "Pick a country from the list" : "Type a country name", "bad", null, $("t-toast"));
+  });
+  new ResizeObserver(() => {
+    if (!trip || !$("trip").classList.contains("active")) return;
+    const box = $("t-wrap").getBoundingClientRect();
+    if (Math.abs(box.width - tripDims.w) > 2 || Math.abs(box.height - tripDims.h) > 2) drawTrip(true);
+  }).observe($("t-wrap"));
+  if (location.hash === "#trip") openTrip();
+
+  // Home card art: a dotted road through a chain of countries.
+  ready.then(() => {
+    const ids = ["PRT", "ESP", "FRA", "DEU", "POL"], svg = d3.select("#trip-art");
+    const fc = mainParts(ids);
+    const proj = d3.geoAzimuthalEqualArea().rotate([-5, -46]).fitExtent([[10, 10], [590, 290]], fc);
+    const path = d3.geoPath(proj);
+    svg.attr("viewBox", "0 0 600 300");
+    svg.selectAll("path.c").data(fc.geometries).join("path").attr("class", (d, i) => "c" + (i === 0 ? " from" : i === ids.length - 1 ? " to" : "")).attr("d", path);
+    const pts = fc.geometries.map((g) => proj(d3.geoCentroid(g)));
+    svg.append("path").attr("class", "road").attr("d", d3.line().curve(d3.curveCatmullRom)(pts));
+    svg.append("g").selectAll("circle").data(pts).join("circle").attr("r", 6).attr("cx", (p) => p[0]).attr("cy", (p) => p[1]);
+  });
 }

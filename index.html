@@ -148,7 +148,7 @@
     <svg class="deco deco-a" data-iso="JPN" aria-hidden="true"></svg>
     <div class="sec-head">
       <p class="eyebrow"><i></i> Choose a game</p>
-      <h2>Four ways to test yourself</h2>
+      <h2>Five ways to test yourself</h2>
     </div>
     <div class="game-grid">
       <button class="gcard gc-daily" id="daily-open">
@@ -183,6 +183,13 @@
         <span class="gc-tag">Country vs country</span>
         <span class="gc-title">Compare</span>
         <span class="gc-desc">Two countries, one question. Which is bigger, richer, higher or more crowded? Learn a new fact with every answer.</span>
+        <span class="gc-go">Play →</span>
+      </button>
+      <button class="gcard gc-trip" id="trip-open">
+        <svg class="gc-art trip-art" id="trip-art" aria-hidden="true"></svg>
+        <span class="gc-tag">Route puzzle</span>
+        <span class="gc-title">Road Trip</span>
+        <span class="gc-desc">Get from one country to another over land. Name the countries in between, in as few guesses as you can.</span>
         <span class="gc-go">Play →</span>
       </button>
     </div>
@@ -324,6 +331,69 @@
     </div>
   </div>
   <div class="loading" id="cmp-loading">Loading…</div>
+</section>
+
+<section id="trip" class="screen">
+  <div class="hud">
+    <div class="hud-left"><button class="ghost" data-go="home">← Home</button></div>
+    <div class="prompt daily-prompt">
+      <span class="prompt-name">Road Trip</span>
+      <span class="prompt-label t-route" id="t-route"></span>
+    </div>
+    <div class="t-count"><b id="t-used">0</b> / <span id="t-max">0</span> guesses</div>
+  </div>
+  <div class="mapwrap" id="t-wrap">
+    <svg id="tmap" role="img" aria-label="Map of the route"></svg>
+    <div class="toast" id="t-toast" role="status" aria-live="polite"></div>
+    <div class="zoom">
+      <button id="t-zin" aria-label="Zoom in">+</button>
+      <button id="t-zout" aria-label="Zoom out">−</button>
+      <button id="t-zreset" aria-label="Reset view">⟲</button>
+    </div>
+    <div class="t-legend" aria-hidden="true">
+      <span><i class="k1"></i>On a shortest route</span>
+      <span><i class="k2"></i>Small detour</span>
+      <span><i class="k3"></i>Off course</span>
+    </div>
+    <form class="d-panel" id="t-form" autocomplete="off">
+      <p class="t-goal" id="t-goal"></p>
+      <div class="d-guesses" id="t-guesses"></div>
+      <div class="d-inputrow">
+        <div class="d-field">
+          <ul class="d-sugg" id="t-sugg" role="listbox" hidden></ul>
+          <input id="t-input" type="text" placeholder="Name a country on the way…" aria-label="Country on the way"
+                 autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go"
+                 role="combobox" aria-controls="t-sugg" aria-expanded="false">
+        </div>
+        <button class="primary" type="submit">Go</button>
+      </div>
+      <div class="d-meta">
+        <span id="t-left"></span>
+        <span class="t-links"><button type="button" class="linkish" id="t-hint">Hint</button><button type="button" class="linkish" id="t-skip">New route</button></span>
+      </div>
+    </form>
+    <div class="overlay d-end" id="t-end" hidden>
+      <div class="card">
+        <p class="d-kicker" id="t-end-kicker">Road Trip</p>
+        <p class="big" id="t-end-title"></p>
+        <p class="d-emoji" id="t-end-emoji"></p>
+        <p id="t-end-msg"></p>
+        <p class="t-path" id="t-end-path"></p>
+        <div class="row">
+          <button class="primary" id="t-again">New route</button>
+          <button class="ghost" id="t-share">Share</button>
+          <button class="ghost" data-go="home">Home</button>
+        </div>
+        <div class="d-stats">
+          <div><b id="t-st-played">0</b><span>Played</span></div>
+          <div><b id="t-st-won">0</b><span>Arrived</span></div>
+          <div><b id="t-st-perfect">0</b><span>Perfect</span></div>
+          <div><b id="t-st-streak">0</b><span>Streak</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="loading" id="t-loading">Loading…</div>
 </section>
 
 <section id="game" class="screen">

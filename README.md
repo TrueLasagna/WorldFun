@@ -46,6 +46,16 @@ it resets at the player's local midnight. The end screen has a shareable result
 Typed answers also accept other names (USA, UK, Burma, Ivory Coast…) from
 `data/aliases.json`, built by `scripts/build-aliases.js`.
 
+## Road Trip
+
+Get from one country to another over land borders. Start and end are 3 to 6
+border crossings apart. Type the countries in between; each guess turns green
+(on a shortest route), orange (one step out of the way) or red (off course).
+The trip is done when the guessed countries link start and end, with up to 4
+guesses to spare. Hints outline a country on the way. The map shows land but no
+borders. Borders come from world-countries (`nb` in `data/facts.json`).
+`#trip` in the URL opens it.
+
 ## Compare
 
 Two countries, one question from 22 types (area, population, GDP, GDP per

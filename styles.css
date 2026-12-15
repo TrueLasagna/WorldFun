@@ -316,11 +316,11 @@ i.g { background: var(--g); } i.y { background: var(--y); } i.r { background: va
 .d-inputrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
 .d-inputrow[hidden], .d-meta[hidden], .d-answer[hidden], .d-next[hidden] { display: none; }
 .d-field { position: relative; }
-#d-input {
+#d-input, #t-input {
   width: 100%; min-height: 48px; padding: 0 16px; border-radius: 12px; border: 1px solid #2a5278;
   background: #0a2540; color: var(--ink); font: inherit; font-size: 18px; outline: none;
 }
-#d-input:focus { border-color: var(--sky); box-shadow: 0 0 0 3px #8fd3ff33; }
+#d-input:focus, #t-input:focus { border-color: var(--sky); box-shadow: 0 0 0 3px #8fd3ff33; }
 .d-inputrow .primary { padding: 0 24px; }
 .d-sugg {
   position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); margin: 0; padding: 6px; list-style: none;
@@ -662,4 +662,61 @@ a.primary { display: inline-flex; align-items: center; text-decoration: none; }
   .cmp-reveal { padding: 0 10px; }
   .cmp-val { font-size: 14px; }
   .cmp-dots i { width: 16px; }
+}
+
+/* ---------- Road Trip ---------- */
+#trip.active { display: flex; flex-direction: column; height: 100dvh; }
+.t-route { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.t-from, .t-to { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; }
+.t-from { color: var(--pink); } .t-to { color: var(--sky); }
+.t-from .flag, .t-to .flag { height: 14px; border-radius: 2px; }
+.t-count { color: var(--muted); font-size: 15px; justify-self: end; }
+.t-count b { color: var(--ink); font-size: 20px; }
+#tmap { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#tmap .graticule { fill: none; stroke: #ffffff10; stroke-width: 1; vector-effect: non-scaling-stroke; }
+#tmap .land { fill: #163a5c; stroke: #163a5c; stroke-width: .8; vector-effect: non-scaling-stroke; }
+#tmap .c { stroke: #fff; stroke-width: 1.2; vector-effect: non-scaling-stroke; stroke-linejoin: round; transition: fill .3s; }
+#tmap .c.from { fill: var(--pink); } #tmap .c.to { fill: var(--sky); }
+#tmap .c.s1 { fill: var(--g); } #tmap .c.s2 { fill: #ff9a3d; } #tmap .c.s3 { fill: var(--r); }
+#tmap .c.hint { fill: #ffcf3322; stroke: var(--y); stroke-dasharray: 5 4; }
+#tmap .dot { stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+#tmap .dot.from { fill: var(--pink); } #tmap .dot.to { fill: var(--sky); } #tmap .dot.s1 { fill: var(--g); } #tmap .dot.s2 { fill: #ff9a3d; } #tmap .dot.s3 { fill: var(--r); } #tmap .dot.hint { fill: none; stroke: var(--y); } #tmap .dot.missed { fill: #ffffff44; }
+#tmap .c.missed { fill: #ffffff22; stroke: #fff; stroke-dasharray: 5 4; }
+#tmap .t-line { fill: none; stroke: #fff; stroke-width: 2.5; stroke-dasharray: 2 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+#tmap .t-pin { fill: #fff; stroke: #0a2540; stroke-width: 2; vector-effect: non-scaling-stroke; }
+#t-wrap .zoom { bottom: auto; top: 12px; }
+#t-wrap .toast { top: 14px; }
+.t-legend { position: absolute; left: 12px; top: 12px; z-index: 2; display: grid; gap: 4px; font-size: 12px; color: var(--muted); background: #061a2ecc; border: 1px solid #1d4468; border-radius: 10px; padding: 8px 10px; }
+.t-legend span { display: flex; align-items: center; gap: 6px; }
+.t-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.t-legend .k1 { background: var(--g); } .t-legend .k2 { background: #ff9a3d; } .t-legend .k3 { background: var(--r); }
+.t-goal { margin: 0; line-height: 1.5; color: var(--muted); }
+.t-chip { font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+.t-chip.s1 { background: #2fc46b26; color: var(--g); }
+.t-chip.s2 { background: #ff9a3d26; color: #ffb36b; }
+.t-chip.s3 { background: #ff474726; color: #ff8a8a; }
+.t-links { display: flex; gap: 16px; }
+.linkish:disabled { opacity: .4; }
+.t-path { font-weight: 700; color: var(--ink) !important; }
+@media (max-width: 700px) {
+  #trip .hud { grid-template-columns: auto minmax(0, 1fr); }
+  .t-count { grid-column: 1 / -1; justify-self: center; }
+  .t-legend { top: auto; bottom: auto; left: 8px; top: 8px; font-size: 11px; padding: 6px 8px; }
+  .t-goal { font-size: 14px; }
+}
+
+/* Road Trip card on the home page */
+.gc-trip { grid-column: 1 / -1; min-height: 220px; border-color: #2fc46b55; background: radial-gradient(500px 300px at 78% 50%, #2fc46b22, transparent 70%), linear-gradient(160deg, #0f3459, #071d33); }
+.gc-trip:hover { border-color: var(--g); }
+.gc-trip .gc-tag { color: var(--g); }
+.gc-trip .gc-desc { max-width: 40ch; }
+.trip-art { right: 2%; top: 50%; transform: translateY(-50%); width: 50%; height: 90%; overflow: visible; }
+.trip-art .c { fill: #2fc46b1c; stroke: #2fc46b99; stroke-width: 1.2; stroke-linejoin: round; }
+.trip-art .c.from { fill: #ff5c8a44; stroke: var(--pink); }
+.trip-art .c.to { fill: #8fd3ff44; stroke: var(--sky); }
+.trip-art .road { fill: none; stroke: #fff; stroke-width: 3; stroke-dasharray: 2 9; stroke-linecap: round; }
+.trip-art circle { fill: #fff; stroke: #0a2540; stroke-width: 3; }
+@media (max-width: 860px) {
+  .gc-trip { min-height: 360px; }
+  .trip-art { top: auto; bottom: 10px; transform: none; width: 92%; height: 48%; right: 4%; }
 }
