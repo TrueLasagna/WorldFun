@@ -33,7 +33,7 @@
         if (k && k.indexOf(PREFIX) === 0) { out[k] = JSON.parse(localStorage.getItem(k)); n++; }
       }
       var hash = n ? "#scores=" + encodeURIComponent(btoa(encodeURIComponent(JSON.stringify(out)))) : "";
-      location.replace("https://www." + HOME + "/" + hash);
+      location.replace("https://www." + HOME + location.pathname + hash);
     }
   } catch (e) { /* storage blocked: just play here */ }
 })();
@@ -110,7 +110,7 @@
 <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="/styles.css">
 <!-- Vercel Web Analytics: counts visitors and page views (only works on the Vercel deployment) -->
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -130,8 +130,7 @@
   <nav class="topbar" aria-label="Main">
     <a class="brand" href="/"><img src="/favicon.svg" alt="" width="34" height="34"><span>Terrarum</span></a>
     <div class="topnav">
-      <a href="#games">Games</a>
-      <a href="/about/">About</a>
+      <a href="/#games">Game Modes</a>
       <button class="nav-daily" id="nav-daily">Daily <b id="nav-daily-no"></b></button>
     </div>
   </nav>
@@ -156,7 +155,7 @@
   <!-- Games -->
   <section class="games" id="games">
     <div class="sec-head">
-      <h2>5 Game Modes</h2>
+      <h2>Game Modes</h2>
     </div>
     <div class="game-grid">
       <button class="gcard gc-daily" id="daily-open">
@@ -434,8 +433,8 @@
   </div>
 </section>
 
-<script src="vendor/d3.min.js"></script>
-<script src="vendor/topojson-client.min.js"></script>
-<script src="app.js"></script>
+<script src="/vendor/d3.min.js"></script>
+<script src="/vendor/topojson-client.min.js"></script>
+<script src="/app.js"></script>
 </body>
 </html>

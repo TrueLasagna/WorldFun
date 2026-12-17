@@ -54,7 +54,7 @@ border crossings apart. Type the countries in between; each guess turns green
 The trip is done when the guessed countries link start and end, with up to 4
 guesses to spare. Hints outline a country on the way. The map shows land but no
 borders. Borders come from world-countries (`nb` in `data/facts.json`).
-`#trip` in the URL opens it.
+It lives at `/road-trip/` (older `/#trip` links still work).
 
 ## Compare
 

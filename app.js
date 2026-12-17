@@ -57,7 +57,27 @@
     if (id !== "daily") clearInterval(dailyClock);
     if (id === "compare") window.scrollTo(0, 0);
     window.scrollTo(0, 0);
+    // Every game has its own address (/compare/, /road-trip/ ...), kept in the address bar.
+    const path = id === "regions" || id === "game" ? (mode === "flags" ? "/flag-guesser/" : "/country-guesser/") : PATHS[id];
+    if (path && routing !== "none" && location.pathname !== path) {
+      history[routing === "replace" ? "replaceState" : "pushState"](null, "", path);
+    }
+    if (path && TITLES[path]) document.title = TITLES[path];
+    // The game pages carry a write-up of their game under it; show it only on that game.
+    document.querySelectorAll(".game-info").forEach((a) => { a.style.display = a.dataset.path === location.pathname ? "" : "none"; });
   }
+  const PATHS = { home: "/", daily: "/daily-challenge/", compare: "/compare/", trip: "/road-trip/" };
+  // Tab titles, the same as each page's <title> (see scripts/build-seo-pages.js).
+  const TITLES = {
+    "/": "Terrarum: Free Geography Games | Map Quiz, Flag Quiz & Daily Challenge",
+    "/country-guesser/": "Country Guesser: Free World Map Quiz of Every Country",
+    "/flag-guesser/": "Flag Guesser: Free Flags of the World Quiz",
+    "/daily-challenge/": "Daily Geography Challenge: A New Country Puzzle Every Day",
+    "/compare/": "Compare Countries: Which Is Bigger? A Geography Comparison Game",
+    "/road-trip/": "Road Trip: Connect Two Countries Over Land, a Geography Route Game"
+  };
+  // "push" adds a history entry, "replace" swaps the current one (first load), "none" leaves it (back/forward).
+  let routing = "push";
   document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => show(b.dataset.go)));
 
   // Which game is being played: "map" (Country Guesser) or "flags" (Flag Guesser).
@@ -71,7 +91,7 @@
   }));
 
   let toastTimer;
-  const flagSrc = (f) => (f && f.properties.f ? `flags/${f.properties.f}.svg` : "");
+  const flagSrc = (f) => (f && f.properties.f ? `/flags/${f.properties.f}.svg` : "");
   // Decoded flag images, loaded when a round starts so swapping flags is instant.
   const flagCache = new Map();
   function flagImg(f) {
@@ -100,7 +120,7 @@
   // ---------- Data ----------
   let features = [];
   let byId = new Map();
-  const ready = fetch("data/world.json")
+  const ready = fetch("/data/world.json")
     .then((r) => r.json())
     .then((topo) => {
       features = topojson.feature(topo, topo.objects.countries).features
@@ -113,7 +133,7 @@
   // ---------- Spinning globe ----------
   // A light 1:110m world, so a full redraw each frame stays smooth.
   const EARTH_LAND = "#4c8a3b";
-  const globeReady = fetch("data/globe.json").then((r) => r.json()).then((topo) => {
+  const globeReady = fetch("/data/globe.json").then((r) => r.json()).then((topo) => {
     const groups = {};
     for (const f of topojson.feature(topo, topo.objects.countries).features) {
       (groups[f.properties.t] ||= []).push(f);
@@ -652,7 +672,7 @@
   // ---- Typed answers: names, other names, and suggestions ----
   const norm = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
     .replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim().replace(/^the /, "");
-  const aliasesReady = fetch("data/aliases.json").then((r) => r.json()).catch(() => ({}));
+  const aliasesReady = fetch("/data/aliases.json").then((r) => r.json()).catch(() => ({}));
   function buildIndex(aliases) {
     const list = [];
     for (const f of features) {
@@ -932,7 +952,7 @@
   }
   function shareText() {
     const emoji = daily.results.map((r) => DAILY_EMOJI[r] || "⬜").join("");
-    return `Terrarum Daily #${daily.no} 🌍 ${dailyScore(daily)}/${DAILY_COUNT * 3}\n${emoji}\nhttps://www.playterrarum.com/#daily`;
+    return `Terrarum Daily #${daily.no} 🌍 ${dailyScore(daily)}/${DAILY_COUNT * 3}\n${emoji}\nhttps://www.playterrarum.com/daily-challenge/`;
   }
   function renderDailyEnd() {
     $("d-form").hidden = true;
@@ -1005,7 +1025,6 @@
   }).observe($("d-wrap"));
 
   updateDailyCard();
-  if (location.hash === "#daily") openDaily();
 
   // ---------- Home page art ----------
   // A flat projection fitted around one shape (or a set of shapes).
@@ -1085,7 +1104,7 @@
     ma.append("path").attr("class", "ma-g").attr("d", path(d3.geoGraticule10()));
     ma.selectAll(".ma").data(features.filter((f) => inRegion(f, eu) || f.properties.c === "asia" || f.properties.c === "africa"))
       .join("path").attr("class", (f) => "ma" + (f.id === "FRA" ? " on" : "")).attr("d", path);
-    $("flag-art").replaceChildren(...CARD_FLAGS.map((c) => { const i = new Image(); i.alt = ""; i.src = `flags/${c}.svg`; i.loading = "lazy"; return i; }));
+    $("flag-art").replaceChildren(...CARD_FLAGS.map((c) => { const i = new Image(); i.alt = ""; i.src = `/flags/${c}.svg`; i.loading = "lazy"; return i; }));
     // One tile per region, with Map and Flags buttons
     const grid = $("cont-grid");
     if (grid) for (const region of REGIONS) {
@@ -1138,7 +1157,7 @@
   const CMP_ROUND = 10, CMP_BEST = "worldfun.compare.best";
   let facts = null, cmp = null;
   const factsReady = () => (facts ? Promise.resolve(facts)
-    : fetch("data/facts.json").then((r) => r.json()).then((d) => (facts = d)));
+    : fetch("/data/facts.json").then((r) => r.json()).then((d) => (facts = d)));
 
   const nf = (v, d = 0) => v.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
   function bigNum(v) {
@@ -1653,7 +1672,7 @@
   }
   $("t-share").addEventListener("click", async () => {
     const text = `Terrarum Road Trip 🚗 ${tripName(trip.from)} → ${tripName(trip.to)}\n` +
-      `${$("t-end-emoji").textContent} ${trip.won ? `${trip.guesses.length} guesses (shortest ${trip.min})` : "didn't make it"}\nhttps://www.playterrarum.com/#trip`;
+      `${$("t-end-emoji").textContent} ${trip.won ? `${trip.guesses.length} guesses (shortest ${trip.min})` : "didn't make it"}\nhttps://www.playterrarum.com/road-trip/`;
     const done = (label) => { $("t-share").textContent = label; setTimeout(() => ($("t-share").textContent = "Share"), 2000); };
     try {
       if (navigator.share && matchMedia("(pointer: coarse)").matches) { await navigator.share({ text }); return; }
@@ -1702,7 +1721,6 @@
     const box = $("t-wrap").getBoundingClientRect();
     if (Math.abs(box.width - tripDims.w) > 2 || Math.abs(box.height - tripDims.h) > 2) drawTrip(true);
   }).observe($("t-wrap"));
-  if (location.hash === "#trip") openTrip();
 
   // Home card art: a dotted road through a chain of countries.
   ready.then(() => {
@@ -1717,10 +1735,21 @@
     svg.append("g").selectAll("circle").data(pts).join("circle").attr("r", 6).attr("cx", (p) => p[0]).attr("cy", (p) => p[1]);
   });
 
-  // Links from the game pages (/country-guesser/ and so on) open a game directly.
-  if (location.hash === "#compare") openCompare();
-  else if (location.hash === "#map" || location.hash === "#flags") {
-    const card = document.querySelector(`[data-mode="${location.hash.slice(1)}"]`);
-    if (card) card.click();
+  // Open the game that belongs to the address: /compare/ opens Compare, and so on.
+  // Older links (/#daily, /#trip, /#compare, /#map, /#flags) still work and move to the new address.
+  function route(path, how) {
+    routing = how;
+    try {
+      if (path === "/daily-challenge/") openDaily();
+      else if (path === "/compare/") openCompare();
+      else if (path === "/road-trip/") openTrip();
+      else if (path === "/country-guesser/" || path === "/flag-guesser/") {
+        document.querySelector(`[data-mode="${path === "/flag-guesser/" ? "flags" : "map"}"]`).click();
+      } else show("home");
+    } finally { routing = "push"; }
   }
+  const LEGACY = { "#daily": "/daily-challenge/", "#compare": "/compare/", "#trip": "/road-trip/", "#map": "/country-guesser/", "#flags": "/flag-guesser/" };
+  const start = LEGACY[location.hash] || location.pathname;
+  if (start !== "/") route(start, "replace");
+  window.addEventListener("popstate", () => route(location.pathname, "none"));
 }

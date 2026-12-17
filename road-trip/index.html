@@ -2,6 +2,42 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+/* Best scores live in this browser's storage, which is kept per web address.
+   Every Vercel deployment has its own address, so playing there started from
+   zero each time. Send every other address to playterrarum.com and bring the
+   scores saved there along (in the link's #), keeping whichever is better. */
+(function () {
+  var HOME = "playterrarum.com", PREFIX = "worldfun.";
+  var host = location.hostname;
+  try {
+    // Vercel may serve the site on www.playterrarum.com or on playterrarum.com
+    // and redirect one to the other, so never redirect between those two here.
+    if (host === HOME || host === "www." + HOME || host === "localhost" || host === "127.0.0.1" || host === "") {
+      var m = location.hash.match(/^#scores=(.+)$/);
+      if (!m) return;
+      var data = JSON.parse(decodeURIComponent(atob(decodeURIComponent(m[1]))));
+      Object.keys(data).forEach(function (k) {
+        if (k.indexOf(PREFIX) !== 0) return;
+        var mine = JSON.parse(localStorage.getItem(k) || "null"), theirs = data[k];
+        if (!theirs || typeof theirs.score !== "number") return;
+        if (!mine || theirs.score > mine.score || (theirs.score === mine.score && theirs.time < mine.time)) {
+          localStorage.setItem(k, JSON.stringify(theirs));
+        }
+      });
+      history.replaceState(null, "", location.pathname + location.search);
+    } else if (/\.vercel\.app$/.test(host)) {
+      var out = {}, n = 0;
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(PREFIX) === 0) { out[k] = JSON.parse(localStorage.getItem(k)); n++; }
+      }
+      var hash = n ? "#scores=" + encodeURIComponent(btoa(encodeURIComponent(JSON.stringify(out)))) : "";
+      location.replace("https://www." + HOME + location.pathname + hash);
+    }
+  } catch (e) { /* storage blocked: just play here */ }
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Road Trip: Connect Two Countries Over Land, a Geography Route Game</title>
 <meta name="description" content="A free geography route puzzle: get from one country to another over land borders. Name the countries in between in as few guesses as you can. Learn which countries border each other.">
@@ -17,74 +53,376 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Road Trip: Connect Two Countries Over Land, a Geography Route Game">
+<meta name="twitter:description" content="A free geography route puzzle: get from one country to another over land borders. Name the countries in between in as few guesses as you can. Learn which countries border each other.">
 <meta name="twitter:image" content="https://www.playterrarum.com/og-image.jpg">
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"VideoGame","name":"Road Trip · Terrarum","url":"https://www.playterrarum.com/road-trip/","description":"A free geography route puzzle: get from one country to another over land borders. Name the countries in between in as few guesses as you can. Learn which countries border each other.","genre":["Educational","Puzzle","Geography"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"Terrarum","url":"https://www.playterrarum.com/"}},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I travel by sea?","acceptedAnswer":{"@type":"Answer","text":"No. Every step must cross a land border."}},{"@type":"Question","name":"How many guesses do I get?","acceptedAnswer":{"@type":"Answer","text":"The number of countries on the shortest route plus 4 spare guesses."}},{"@type":"Question","name":"Is it free?","acceptedAnswer":{"@type":"Answer","text":"Yes, free with no sign-up."}}]},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Terrarum","item":"https://www.playterrarum.com/"},{"@type":"ListItem","position":2,"name":"Road Trip","item":"https://www.playterrarum.com/road-trip/"}]}]</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;800&display=swap" rel="stylesheet">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="stylesheet" href="/styles.css">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"VideoGame","name":"Road Trip · Terrarum","url":"https://www.playterrarum.com/road-trip/","description":"A free geography route puzzle: get from one country to another over land borders. Name the countries in between in as few guesses as you can. Learn which countries border each other.","genre":["Educational","Puzzle","Geography"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"Terrarum","url":"https://www.playterrarum.com/"}},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I travel by sea?","acceptedAnswer":{"@type":"Answer","text":"No. Every step must cross a land border."}},{"@type":"Question","name":"How many guesses do I get?","acceptedAnswer":{"@type":"Answer","text":"The number of countries on the shortest route plus 4 spare guesses."}},{"@type":"Question","name":"Is it free?","acceptedAnswer":{"@type":"Answer","text":"Yes, free with no sign-up."}}]},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Terrarum","item":"https://www.playterrarum.com/"},{"@type":"ListItem","position":2,"name":"Road Trip","item":"https://www.playterrarum.com/road-trip/"}]}]</script>
+<!-- Vercel Web Analytics: counts visitors and page views (only works on the Vercel deployment) -->
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-  window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
+<!-- Vercel Speed Insights (plain HTML version, no build step) -->
+<script>
+  window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+</script>
 <script defer src="/_vercel/speed-insights/script.js"></script>
 </head>
 <body>
+
+<!-- Home: pick a game mode -->
+<section id="home" class="screen">
+  <!-- Top bar -->
   <nav class="topbar" aria-label="Main">
     <a class="brand" href="/"><img src="/favicon.svg" alt="" width="34" height="34"><span>Terrarum</span></a>
     <div class="topnav">
-      <a href="/#games">Games</a>
-      <a class="nav-daily" href="/#daily">Daily Challenge</a>
+      <a href="/#games">Game Modes</a>
+      <button class="nav-daily" id="nav-daily">Daily <b id="nav-daily-no"></b></button>
     </div>
   </nav>
-  <article class="about about-page">
-    <p class="eyebrow"><i></i> Free geography game</p>
-    <h1>Road Trip: connect two countries over land</h1>
-    <p>You start in one country and need to reach another, crossing land borders only. Name the countries you would drive through. Every guess shows whether it is on a shortest route, a small detour or off course.</p>
-    <div class="cta about-cta">
-      <a class="primary" href="/#trip">Play Road Trip</a>
-      <a class="ghost" href="/#games">All games</a>
+
+  <!-- Hero: a live world map behind the headline, one country lit at a time -->
+  <header class="hero">
+    <div class="hero-map-wrap" aria-hidden="true">
+      <svg id="hero-map" class="hero-map"></svg>
+      <div class="hero-quiz" id="hero-quiz"><span class="hq-q">Which country?</span><span class="hq-a" id="hero-quiz-a"></span></div>
     </div>
-    <h2>How to play</h2>
-    <ol class="about-list">
-      <li>You get a start and an end country, 2 to 5 countries apart.</li>
-      <li>Type a country you would pass through on the way.</li>
-      <li>Green means it is on a shortest route, orange a small detour, red off course.</li>
-      <li>When your countries link the start and the end, you have arrived. Use a hint if you get stuck.</li>
-    </ol>
-    <h2>Learn which countries border each other</h2>
-    <p>Road Trip is a fun way to learn the borders of the world: which countries are neighbours, which are landlocked and how to cross a continent. Can you drive from Spain to Russia, or from South Africa to Kenya?</p>
-    <h2>A map without borders</h2>
-    <p>The map shows the land but not the borders, so you have to know your neighbours. Each country you name appears on the map in its colour.</p>
-    <h2>New routes every time</h2>
-    <p>Every game is a new route somewhere in the world. Share your result with the coloured squares for each guess.</p>
-    <h2>Questions</h2>
-    <h3>Can I travel by sea?</h3>
-    <p>No. Every step must cross a land border.</p>
-    <h3>How many guesses do I get?</h3>
-    <p>The number of countries on the shortest route plus 4 spare guesses.</p>
-    <h3>Is it free?</h3>
-    <p>Yes, free with no sign-up.</p>
-    <div class="cta about-cta">
-      <a class="primary" href="/#trip">Play Road Trip now</a>
+    <div class="hero-copy">
+      <p class="eyebrow"><i></i> Terrarum · free geography games</p>
+      <h1>How well do you know the <em>world</em>?</h1>
+      <p class="lede">Find every country on a blank map, match all 196 flags, pit countries head to head, and take on a new Daily Challenge every day. No sign-up, just play.</p>
+      <div class="cta">
+        <button class="primary" id="cta-daily">Play today's challenge</button>
+        <a class="ghost" href="#games">See all games ↓</a>
+      </div>
     </div>
-    <h2>More free geography games</h2>
-    <ul class="about-list">
-      <li><a href="/country-guesser/">Country Guesser</a>: the free blank map quiz</li>
-      <li><a href="/flag-guesser/">Flag Guesser</a>: the free flags of the world quiz</li>
-      <li><a href="/daily-challenge/">Daily Challenge</a>: a new geography puzzle every day</li>
-      <li><a href="/compare/">Compare</a>: which country is bigger, richer or higher?</li>
-    </ul>
-  </article>
+  </header>
+
+  <!-- Games -->
+  <section class="games" id="games">
+    <div class="sec-head">
+      <h2>Game Modes</h2>
+    </div>
+    <div class="game-grid">
+      <button class="gcard gc-daily" id="daily-open">
+        <svg class="gc-art daily-art" id="daily-art" aria-hidden="true"></svg>
+        <span class="gc-q" aria-hidden="true">?</span>
+        <span class="gc-tag">Daily Challenge <span class="daily-no" id="daily-no"></span></span>
+        <span class="gc-title">Name 8 mystery countries</span>
+        <span class="gc-desc" id="daily-desc">8 countries, one go a day. Type the name of each highlighted country.</span>
+        <span class="gc-foot">
+          <span class="gc-status" id="daily-status">New today</span>
+          <span class="gc-clock">Next in <b id="home-countdown">--:--:--</b></span>
+        </span>
+      </button>
+      <button class="gcard gc-map" data-mode="map">
+        <svg class="gc-art map-art" id="map-art" aria-hidden="true"></svg>
+        <span class="gc-tag">Map quiz</span>
+        <span class="gc-title">Country Guesser</span>
+        <span class="gc-desc">A country is named. Find it on the blank map before the clock runs away from you.</span>
+        <span class="gc-go">Play →</span>
+      </button>
+      <button class="gcard gc-flags" data-mode="flags">
+        <div class="gc-art flag-art" id="flag-art" aria-hidden="true"></div>
+        <span class="gc-tag">Flag quiz</span>
+        <span class="gc-title">Flag Guesser</span>
+        <span class="gc-desc">Every flag is on the screen. A country is named. Pick its flag.</span>
+        <span class="gc-go">Play →</span>
+      </button>
+      <button class="gcard gc-compare" id="compare-open">
+        <div class="gc-art cmp-art" aria-hidden="true">
+          <svg id="cmp-art-a"></svg><span>VS</span><svg id="cmp-art-b"></svg>
+        </div>
+        <span class="gc-tag">Country vs country</span>
+        <span class="gc-title">Compare</span>
+        <span class="gc-desc">Which is bigger, richer or higher? Pick one.</span>
+        <span class="gc-go">Play →</span>
+      </button>
+      <button class="gcard gc-trip" id="trip-open">
+        <svg class="gc-art trip-art" id="trip-art" aria-hidden="true"></svg>
+        <span class="gc-tag">Route puzzle</span>
+        <span class="gc-title">Road Trip</span>
+        <span class="gc-desc">Link two countries over land.</span>
+        <span class="gc-go">Play →</span>
+      </button>
+    </div>
+  </section>
   <footer class="footer">
     <span class="brand small"><img src="/favicon.svg" alt="" width="22" height="22"> Terrarum</span>
-    <nav class="footer-links" aria-label="Footer"><a href="/">Play</a><a href="/about/">About</a><a href="/country-guesser/">Country Guesser</a><a href="/flag-guesser/">Flag Guesser</a><a href="/daily-challenge/">Daily Challenge</a><a href="/compare/">Compare</a><a href="/road-trip/">Road Trip</a></nav>
+    <nav class="footer-links" aria-label="Footer"><a href="/about/">About Terrarum</a><a href="https://buymeacoffee.com/terrarum" target="_blank" rel="noopener">Buy me a coffee</a><a href="/daily-challenge/">Daily Challenge</a><a href="/country-guesser/">Country Guesser</a><a href="/flag-guesser/">Flag Guesser</a><a href="/compare/">Compare</a><a href="/road-trip/">Road Trip</a></nav>
   </footer>
+</section>
+
+<!-- Pick a region -->
+<section id="regions" class="screen">
+  <div class="bar">
+    <button class="ghost" data-go="home">← Back</button>
+    <h2 id="mode-title">Country Guesser</h2>
+  </div>
+  <p class="lead">Where do you want to play?</p>
+  <div id="region-list" class="regions"></div>
+</section>
+
+<!-- The game -->
+<!-- Daily Challenge: 8 highlighted countries, type each name, once per day -->
+<section id="daily" class="screen">
+  <div class="hud">
+    <div class="hud-left"><button class="ghost" data-go="home">← Home</button></div>
+    <div class="prompt daily-prompt">
+      <span class="prompt-name" id="d-title">Daily Challenge</span>
+      <span class="prompt-label" id="d-step"></span>
+    </div>
+    <div class="d-dots" id="d-dots" aria-hidden="true"></div>
+  </div>
+  <div class="mapwrap" id="d-wrap">
+    <svg id="dmap" role="img" aria-label="Map with one country highlighted"></svg>
+    <div class="toast" id="d-toast" role="status" aria-live="polite"></div>
+    <div class="zoom">
+      <button id="d-zin" aria-label="Zoom in">+</button>
+      <button id="d-zout" aria-label="Zoom out">−</button>
+      <button id="d-zreset" aria-label="Reset view">⟲</button>
+    </div>
+    <form class="d-panel" id="d-form" autocomplete="off">
+      <div class="d-guesses" id="d-guesses"></div>
+      <div class="d-answer" id="d-answer" hidden></div>
+      <div class="d-inputrow" id="d-inputrow">
+        <div class="d-field">
+          <ul class="d-sugg" id="d-sugg" role="listbox" hidden></ul>
+          <input id="d-input" type="text" placeholder="Type a country…" aria-label="Your answer"
+                 autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go"
+                 role="combobox" aria-controls="d-sugg" aria-expanded="false">
+        </div>
+        <button class="primary" id="d-guess" type="submit">Guess</button>
+      </div>
+      <div class="d-meta" id="d-meta">
+        <span id="d-left">3 guesses left</span>
+        <button type="button" class="linkish" id="d-giveup">I don't know</button>
+      </div>
+      <button type="button" class="primary d-next" id="d-next" hidden>Next country →</button>
+    </form>
+    <div class="overlay d-end" id="d-end" hidden>
+      <div class="card">
+        <p class="d-kicker" id="d-end-no">Daily Challenge</p>
+        <p class="big" id="d-end-score"></p>
+        <p class="d-emoji" id="d-end-emoji"></p>
+        <p id="d-end-msg"></p>
+        <div class="row">
+          <button class="primary" id="d-share">Share result</button>
+          <button class="ghost" data-go="home">Home</button>
+        </div>
+        <p class="d-next-in">Next challenge in <b id="d-countdown">--:--:--</b></p>
+        <div class="d-stats">
+          <div><b id="d-st-played">0</b><span>Played</span></div>
+          <div><b id="d-st-avg">0</b><span>Average</span></div>
+          <div><b id="d-st-streak">0</b><span>Streak</span></div>
+          <div><b id="d-st-best">0</b><span>Best streak</span></div>
+        </div>
+        <ul class="review-list d-list" id="d-end-list"></ul>
+      </div>
+    </div>
+    <div class="loading" id="d-loading">Loading map…</div>
+  </div>
+</section>
+
+<!-- Compare: two countries, one question, then the answer and a fact -->
+<section id="compare" class="screen">
+  <div class="hud">
+    <div class="hud-left"><button class="ghost" data-go="home">← Home</button></div>
+    <div class="prompt daily-prompt">
+      <span class="prompt-name">Compare</span>
+      <span class="prompt-label" id="cmp-step"></span>
+    </div>
+    <div class="cmp-score"><b id="cmp-right">0</b> correct · streak <b id="cmp-streak">0</b></div>
+  </div>
+  <div class="cmp-wrap">
+    <div class="cmp-q">
+      <div class="cmp-dots" id="cmp-dots" aria-hidden="true"></div>
+      <span class="cmp-cat" id="cmp-cat"></span>
+      <h2 id="cmp-question"></h2>
+      <p class="cmp-sub" id="cmp-sub"></p>
+    </div>
+    <div class="cmp-cards">
+      <button class="cmp-card" id="cmp-a" data-side="0"></button>
+      <span class="cmp-vs" aria-hidden="true">VS</span>
+      <button class="cmp-card" id="cmp-b" data-side="1"></button>
+    </div>
+    <div class="cmp-result" id="cmp-result" aria-live="polite">
+      <p class="cmp-verdict" id="cmp-verdict"></p>
+      <p class="cmp-fact" id="cmp-fact"></p>
+      <button class="primary" id="cmp-next">Next question →</button>
+    </div>
+  </div>
+  <div class="overlay" id="cmp-end" hidden>
+    <div class="card cmp-end-card">
+      <p class="d-kicker">Compare · round complete</p>
+      <p class="big" id="cmp-end-score"></p>
+      <div class="cmp-dots cmp-end-dots" id="cmp-end-dots" aria-hidden="true"></div>
+      <p class="cmp-end-msg" id="cmp-end-msg"></p>
+      <p id="cmp-end-best"></p>
+      <div class="row">
+        <button class="primary" id="cmp-again">Play again</button>
+        <button class="ghost" data-go="home">Home</button>
+      </div>
+    </div>
+  </div>
+  <div class="loading" id="cmp-loading">Loading…</div>
+</section>
+
+<section id="trip" class="screen active">
+  <div class="hud">
+    <div class="hud-left"><button class="ghost" data-go="home">← Home</button></div>
+    <div class="prompt daily-prompt">
+      <span class="prompt-name">Road Trip</span>
+      <span class="prompt-label t-route" id="t-route"></span>
+    </div>
+    <div class="t-count"><b id="t-used">0</b> / <span id="t-max">0</span> guesses</div>
+  </div>
+  <div class="mapwrap" id="t-wrap">
+    <svg id="tmap" role="img" aria-label="Map of the route"></svg>
+    <div class="toast" id="t-toast" role="status" aria-live="polite"></div>
+    <div class="zoom">
+      <button id="t-zin" aria-label="Zoom in">+</button>
+      <button id="t-zout" aria-label="Zoom out">−</button>
+      <button id="t-zreset" aria-label="Reset view">⟲</button>
+    </div>
+    <div class="t-legend" aria-hidden="true">
+      <span><i class="k1"></i>On a shortest route</span>
+      <span><i class="k2"></i>Small detour</span>
+      <span><i class="k3"></i>Off course</span>
+    </div>
+    <form class="d-panel" id="t-form" autocomplete="off">
+      <p class="t-goal" id="t-goal"></p>
+      <div class="d-guesses" id="t-guesses"></div>
+      <div class="d-inputrow">
+        <div class="d-field">
+          <ul class="d-sugg" id="t-sugg" role="listbox" hidden></ul>
+          <input id="t-input" type="text" placeholder="Name a country on the way…" aria-label="Country on the way"
+                 autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go"
+                 role="combobox" aria-controls="t-sugg" aria-expanded="false">
+        </div>
+        <button class="primary" type="submit">Go</button>
+      </div>
+      <div class="d-meta">
+        <span id="t-left"></span>
+        <span class="t-links"><button type="button" class="linkish" id="t-hint">Hint</button><button type="button" class="linkish" id="t-skip">New route</button></span>
+      </div>
+    </form>
+    <div class="overlay d-end" id="t-end" hidden>
+      <div class="card">
+        <p class="d-kicker" id="t-end-kicker">Road Trip</p>
+        <p class="big" id="t-end-title"></p>
+        <p class="d-emoji" id="t-end-emoji"></p>
+        <p id="t-end-msg"></p>
+        <p class="t-path" id="t-end-path"></p>
+        <div class="row">
+          <button class="primary" id="t-again">New route</button>
+          <button class="ghost" id="t-share">Share</button>
+          <button class="ghost" data-go="home">Home</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="loading" id="t-loading">Loading…</div>
+</section>
+
+<section id="game" class="screen">
+  <div class="hud">
+    <div class="hud-left">
+      <button class="ghost" id="quit">← Regions</button>
+      <button class="ghost" id="restart">↻ Restart</button>
+    </div>
+    <div class="prompt">
+      <img class="flag" id="prompt-flag" alt="" hidden><span class="prompt-name" id="prompt-name">Press start</span>
+    </div>
+    <div class="stats">
+      <span class="timer" id="timer">0:00</span>
+      <span class="progress" id="progress">0 / 0</span>
+      <span class="tally"><i class="g"></i><b id="n-g">0</b><i class="y"></i><b id="n-y">0</b><i class="r"></i><b id="n-r">0</b></span>
+    </div>
+  </div>
+  <div class="mapwrap" id="mapwrap">
+    <svg id="map" role="img" aria-label="Map"></svg>
+    <div id="flaggrid" class="flaggrid" role="group" aria-label="Flags"></div>
+    <div class="zoom">
+      <button id="zin" aria-label="Zoom in">+</button>
+      <button id="zout" aria-label="Zoom out">−</button>
+      <button id="zreset" aria-label="Reset view">⟲</button>
+    </div>
+    <button class="skip" id="skip" hidden>Skip</button>
+    <div class="toast" id="toast" role="status"></div>
+    <div class="cursor-tip" id="cursor-tip" aria-hidden="true" hidden><span>Click on <b id="tip-name"></b></span><span id="tip-flag"></span></div>
+    <div class="overlay peek" id="start-overlay">
+      <div class="card">
+        <h3 id="start-title">Europe</h3>
+        <p id="start-desc"></p>
+        <button class="primary" id="start">Start</button>
+      </div>
+    </div>
+    <div class="overlay" id="end-overlay" hidden>
+      <div class="card">
+        <h3>Finished</h3>
+        <p class="big" id="end-time"></p>
+        <p id="end-best"></p>
+        <p id="end-score"></p>
+        <div class="review" id="review" hidden>
+          <h4 id="review-title">Review your mistakes</h4>
+          <ul class="review-list" id="review-list"></ul>
+        </div>
+        <div class="row">
+          <button class="primary" id="practice" hidden>Practice these</button>
+          <button class="ghost" id="again">Play again</button>
+          <button class="ghost" data-go="regions">Pick another region</button>
+        </div>
+      </div>
+    </div>
+    <div class="loading" id="loading">Loading map…</div>
+  </div>
+</section>
+
+<article class="about about-page game-info" data-path="/road-trip/">
+  <h1>Road Trip: connect two countries over land</h1>
+  <p>You start in one country and need to reach another, crossing land borders only. Name the countries you would drive through. Every guess shows whether it is on a shortest route, a small detour or off course.</p>
+  <h2>How to play</h2>
+  <ol class="about-list">
+    <li>You get a start and an end country, 2 to 5 countries apart.</li>
+    <li>Type a country you would pass through on the way.</li>
+    <li>Green means it is on a shortest route, orange a small detour, red off course.</li>
+    <li>When your countries link the start and the end, you have arrived. Use a hint if you get stuck.</li>
+  </ol>
+  <h2>Learn which countries border each other</h2>
+  <p>Road Trip is a fun way to learn the borders of the world: which countries are neighbours, which are landlocked and how to cross a continent. Can you drive from Spain to Russia, or from South Africa to Kenya?</p>
+  <h2>A map without borders</h2>
+  <p>The map shows the land but not the borders, so you have to know your neighbours. Each country you name appears on the map in its colour.</p>
+  <h2>New routes every time</h2>
+  <p>Every game is a new route somewhere in the world. Share your result with the coloured squares for each guess.</p>
+  <h2>Questions</h2>
+  <h3>Can I travel by sea?</h3>
+  <p>No. Every step must cross a land border.</p>
+  <h3>How many guesses do I get?</h3>
+  <p>The number of countries on the shortest route plus 4 spare guesses.</p>
+  <h3>Is it free?</h3>
+  <p>Yes, free with no sign-up.</p>
+  <h2>More free geography games</h2>
+  <ul class="about-list">
+    <li><a href="/country-guesser/">Country Guesser</a>: the free blank map quiz</li>
+    <li><a href="/flag-guesser/">Flag Guesser</a>: the free flags of the world quiz</li>
+    <li><a href="/daily-challenge/">Daily Challenge</a>: a new geography puzzle every day</li>
+    <li><a href="/compare/">Compare</a>: which country is bigger, richer or higher?</li>
+  </ul>
+</article>
+<script src="/vendor/d3.min.js"></script>
+<script src="/vendor/topojson-client.min.js"></script>
+<script src="/app.js"></script>
 </body>
 </html>
