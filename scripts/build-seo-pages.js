@@ -214,6 +214,7 @@ ${others.map((o) => `      <li><a href="/${o.slug}/">${esc(o.name)}</a>: ${esc(o
   </article>
   <footer class="footer">
     <span class="brand small"><img src="/favicon.svg" alt="" width="22" height="22"> Terrarum</span>
+    <nav class="footer-games" aria-label="Games">${GAMES.map((o) => `<a href="/${o.slug}/">${esc(o.name)}</a>`).join(" · ")}</nav>
     <span><a href="/">Play</a> · <a href="/about/">About</a></span>
   </footer>
 </body>
