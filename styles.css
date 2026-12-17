@@ -426,7 +426,7 @@ i.g { background: var(--g); } i.y { background: var(--y); } i.r { background: va
 @media (max-width: 860px) {
   .hero { flex-direction: column; align-items: stretch; min-height: 0; padding-top: 0; }
   .hero-map-wrap {
-    position: relative; top: auto; right: auto; transform: none; width: 118%; margin: 0 -9% -8%;
+    position: relative; top: auto; right: auto; transform: none; width: 118%; margin: 14px -9% -8%;
     -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 100%); mask-image: linear-gradient(180deg, #000 70%, transparent 100%);
   }
   .hero-stats li { padding: 0 16px; }
@@ -523,6 +523,9 @@ i.g { background: var(--g); } i.y { background: var(--y); } i.r { background: va
 a.primary { display: inline-flex; align-items: center; text-decoration: none; }
 .about-cta .ghost { color: var(--ink); }
 .footer a { color: var(--sky); text-decoration: none; }
+.footer-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 0; }
+.footer-links a:not(:last-child)::after { content: "·"; color: var(--muted); padding: 0 6px; display: inline-block; }
+@media (max-width: 640px) { .footer { gap: 6px; padding-top: 16px; padding-bottom: 28px; font-size: 13px; } .footer-links a:not(:last-child)::after { padding: 0 4px; } .footer-links { justify-content: flex-start; } }
 .footer a:hover { text-decoration: underline; }
 
 /* Continents on wider screens: 4 on top, 3 below, filling the row */
