@@ -226,11 +226,10 @@ for (const g of GAMES) {
   fs.writeFileSync(path.join(root, g.slug, "index.html"), page(g));
 }
 // Sitemap: home, About and the game pages.
-const today = new Date().toISOString().slice(0, 10);
 const urls = [["", "weekly", "1.0"], ["about/", "monthly", "0.6"], ...GAMES.map((g) => [g.slug + "/", "monthly", "0.8"])];
 fs.writeFileSync(path.join(root, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map(([u, f, p]) => `  <url>\n    <loc>${SITE}/${u}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${f}</changefreq>\n    <priority>${p}</priority>\n  </url>`).join("\n")}
+${urls.map(([u, f, p]) => `  <url>\n    <loc>${SITE}/${u}</loc>\n    <changefreq>${f}</changefreq>\n    <priority>${p}</priority>\n  </url>`).join("\n")}
 </urlset>
 `);
 console.log("built", GAMES.map((g) => g.slug).join(", "));
