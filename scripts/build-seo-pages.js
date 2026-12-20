@@ -1,7 +1,7 @@
-// Builds one landing page per game (/country-guesser/, /flag-guesser/, ...).
-// They are for search engines and people arriving from search: each explains
-// the game and links straight into it. They are listed in the sitemap and
-// linked from the About page, not from the game screens.
+// Builds one page per game (/country-guesser/, /flag-guesser/, ...). Each is the
+// game itself: a copy of index.html that opens on that game, with the game's own
+// title, description and structured data, and a write-up of the game under it
+// for people and search engines. Run it after every change to index.html.
 //   node scripts/build-seo-pages.js
 const fs = require("fs");
 const path = require("path");
@@ -11,7 +11,7 @@ const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, 
 
 const GAMES = [
   {
-    slug: "country-guesser", play: "/#map", name: "Country Guesser",
+    slug: "country-guesser", screen: "regions", name: "Country Guesser",
     title: "Country Guesser: Free World Map Quiz of Every Country",
     desc: "Free map quiz: find every country of the world on a blank map. Play the Europe, Africa, Asia, Americas and Oceania map quizzes or all 196 countries. No sign-up.",
     h1: "Country Guesser: the free blank map quiz",
@@ -35,7 +35,7 @@ const GAMES = [
     ],
   },
   {
-    slug: "flag-guesser", play: "/#flags", name: "Flag Guesser",
+    slug: "flag-guesser", screen: "regions", name: "Flag Guesser",
     title: "Flag Guesser: Free Flags of the World Quiz",
     desc: "Guess the flag! A free flags of the world quiz with all 196 flags, or the flags of Europe, Africa, Asia, the Americas and Oceania. Learn every country flag. No sign-up.",
     h1: "Flag Guesser: the free flags of the world quiz",
@@ -59,7 +59,7 @@ const GAMES = [
     ],
   },
   {
-    slug: "daily-challenge", play: "/#daily", name: "Daily Challenge",
+    slug: "daily-challenge", screen: "daily", name: "Daily Challenge",
     title: "Daily Geography Challenge: A New Country Puzzle Every Day",
     desc: "A free daily geography game: name 8 mystery countries highlighted on the map, with three guesses each. A new puzzle every day, the same for everyone. Share your score.",
     h1: "The Daily Challenge: a new geography puzzle every day",
@@ -83,7 +83,7 @@ const GAMES = [
     ],
   },
   {
-    slug: "compare", play: "/#compare", name: "Compare",
+    slug: "compare", screen: "compare", name: "Compare",
     title: "Compare Countries: Which Is Bigger? A Geography Comparison Game",
     desc: "Which country is bigger, richer or higher? A free country comparison game with population, area, GDP, mountains, forests, airports and more. Learn a fact with every answer.",
     h1: "Compare: which country is bigger, richer or higher?",
@@ -106,7 +106,7 @@ const GAMES = [
     ],
   },
   {
-    slug: "road-trip", play: "/#trip", name: "Road Trip",
+    slug: "road-trip", screen: "trip", name: "Road Trip",
     title: "Road Trip: Connect Two Countries Over Land, a Geography Route Game",
     desc: "A free geography route puzzle: get from one country to another over land borders. Name the countries in between in as few guesses as you can. Learn which countries border each other.",
     h1: "Road Trip: connect two countries over land",
@@ -130,6 +130,12 @@ const GAMES = [
   },
 ];
 
+const INDEX = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const swap = (html, from, to) => {
+  if (!html.includes(from)) throw new Error("index.html no longer contains: " + from.slice(0, 80));
+  return html.replace(from, to);
+};
+
 function page(g) {
   const url = `${SITE}/${g.slug}/`;
   const others = GAMES.filter((o) => o !== g);
@@ -144,12 +150,7 @@ function page(g) {
       { "@type": "ListItem", position: 1, name: "Terrarum", item: SITE + "/" },
       { "@type": "ListItem", position: 2, name: g.name, item: url }] },
   ];
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(g.title)}</title>
+  const head = `<title>${esc(g.title)}</title>
 <meta name="description" content="${esc(g.desc)}">
 <link rel="canonical" href="${url}">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -163,62 +164,38 @@ function page(g) {
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(g.title)}">
+<meta name="twitter:description" content="${esc(g.desc)}">
 <meta name="twitter:image" content="${SITE}/og-image.jpg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;800&display=swap" rel="stylesheet">
-<link rel="icon" href="/favicon.ico" sizes="48x48">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="manifest" href="/site.webmanifest">
-<link rel="stylesheet" href="/styles.css">
-<script type="application/ld+json">${JSON.stringify(ld)}</script>
-<script>
-  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-  window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
-</script>
-<script defer src="/_vercel/insights/script.js"></script>
-<script defer src="/_vercel/speed-insights/script.js"></script>
-</head>
-<body>
-  <nav class="topbar" aria-label="Main">
-    <a class="brand" href="/"><img src="/favicon.svg" alt="" width="34" height="34"><span>Terrarum</span></a>
-    <div class="topnav">
-      <a href="/#games">Games</a>
-      <a class="nav-daily" href="/#daily">Daily Challenge</a>
-    </div>
-  </nav>
-  <article class="about about-page">
-    <p class="eyebrow"><i></i> Free geography game</p>
-    <h1>${esc(g.h1)}</h1>
-    <p>${esc(g.lede)}</p>
-    <div class="cta about-cta">
-      <a class="primary" href="${g.play}">Play ${esc(g.name)}</a>
-      <a class="ghost" href="/#games">All games</a>
-    </div>
-    <h2>How to play</h2>
-    <ol class="about-list">
-${g.how.map((s) => `      <li>${esc(s)}</li>`).join("\n")}
-    </ol>
-${g.sections.map(([h, p]) => `    <h2>${esc(h)}</h2>\n    <p>${esc(p)}</p>`).join("\n")}
-    <h2>Questions</h2>
-${g.faq.map(([q, a]) => `    <h3>${esc(q)}</h3>\n    <p>${esc(a)}</p>`).join("\n")}
-    <div class="cta about-cta">
-      <a class="primary" href="${g.play}">Play ${esc(g.name)} now</a>
-    </div>
-    <h2>More free geography games</h2>
-    <ul class="about-list">
-${others.map((o) => `      <li><a href="/${o.slug}/">${esc(o.name)}</a>: ${esc(o.h1.split(": ")[1])}</li>`).join("\n")}
-    </ul>
-  </article>
-  <footer class="footer">
-    <span class="brand small"><img src="/favicon.svg" alt="" width="22" height="22"> Terrarum</span>
-    <span><a href="/">Play</a> · <a href="/about/">About</a></span>
-  </footer>
-</body>
-</html>
+<script type="application/ld+json">${JSON.stringify(ld)}</script>`;
+  const info = `<article class="about about-page game-info" data-path="/${g.slug}/">
+  <h1>${esc(g.h1)}</h1>
+  <p>${esc(g.lede)}</p>
+  <h2>How to play</h2>
+  <ol class="about-list">
+${g.how.map((x) => `    <li>${esc(x)}</li>`).join("\n")}
+  </ol>
+${g.sections.map(([h, p]) => `  <h2>${esc(h)}</h2>\n  <p>${esc(p)}</p>`).join("\n")}
+  <h2>Questions</h2>
+${g.faq.map(([q, a]) => `  <h3>${esc(q)}</h3>\n  <p>${esc(a)}</p>`).join("\n")}
+  <h2>More free geography games</h2>
+  <ul class="about-list">
+${others.map((o) => `    <li><a href="/${o.slug}/">${esc(o.name)}</a>: ${esc(o.h1.split(": ")[1])}</li>`).join("\n")}
+  </ul>
+</article>
 `;
+  let html = INDEX;
+  // Head: swap the home page's title, description and structured data for the game's.
+  const a = html.indexOf("<title>"), b = html.indexOf("</script>", html.indexOf('type="application/ld+json"')) + "</script>".length;
+  if (a < 0 || b < a) throw new Error("index.html head markers not found");
+  html = html.slice(0, a) + head + html.slice(b);
+  // Open on the game's screen rather than the home screen, so the home page never flashes first.
+  html = swap(html, '<section id="home" class="screen active">', '<section id="home" class="screen">');
+  html = swap(html, `<section id="${g.screen}" class="screen">`, `<section id="${g.screen}" class="screen active">`);
+  if (g.screen === "regions") html = swap(html, '<h2 id="mode-title">Country Guesser</h2>', `<h2 id="mode-title">${esc(g.name)}</h2>`);
+  // The write-up goes after the game screens, before the scripts.
+  html = swap(html, '<script src="/vendor/d3.min.js"></script>', info + '<script src="/vendor/d3.min.js"></script>');
+  return html;
 }
 
 for (const g of GAMES) {
