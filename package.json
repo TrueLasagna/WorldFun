@@ -8,6 +8,7 @@
     "build:icon": "node scripts/build-icon.mjs",
     "build:bg": "node scripts/build-bg.mjs",
     "build:pages": "node scripts/build-seo-pages.js",
+    "build:crazygames": "node scripts/build-crazygames.mjs",
     "start": "npx --yes serve -l 3000 ."
   },
   "devDependencies": {
