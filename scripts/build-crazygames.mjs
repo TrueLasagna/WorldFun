@@ -17,7 +17,7 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.rmSync(zip, { force: true });
 fs.mkdirSync(path.join(out, "fonts"), { recursive: true });
 
-for (const p of ["app.js", "vendor", "data", "flags", "bg-outlines.svg", "bg-outlines-tall.svg", "favicon.svg"]) {
+for (const p of ["vendor", "data", "flags", "bg-outlines.svg", "bg-outlines-tall.svg", "favicon.svg"]) {
   fs.cpSync(path.join(root, p), path.join(out, p), { recursive: true });
 }
 
@@ -36,8 +36,8 @@ html = must(html, /<link rel="preconnect"[\s\S]*?display=swap" rel="stylesheet">
 html = must(html, /<link rel="icon" href="\/favicon\.ico"[\s\S]*?<link rel="manifest"[^>]*>\n/, '<link rel="icon" href="favicon.svg" type="image/svg+xml">\n');
 html = must(html, /<!-- Vercel Web Analytics[\s\S]*?speed-insights\/script\.js"><\/script>\n/, "");
 html = must(html, '<a class="brand" href="/"><img src="/favicon.svg"', '<a class="brand" href="#" data-go="home"><img src="favicon.svg"');
-html = must(html, /\s*<a href="\/about\/">About<\/a>/, "");
-html = must(html, /<span><a href="\/about\/">About Terrarum<\/a>[^\n]*<\/span>/, "");
+html = must(html, '<a href="/#games">', '<a href="#games">');
+html = must(html, /<nav class="footer-links"[\s\S]*?<\/nav>/, ""); // About, Buy me a coffee and the game pages
 html = must(html, "</head>", "<style>#d-share,#t-share{display:none!important}</style>\n</head>");
 html = html.replace(/(src|href)="\/(?!\/)/g, (m, a) => `${a}="`);
 for (const bad of ["playterrarum", 'href="/', 'src="/', "buymeacoffee", "_vercel"]) {
@@ -51,9 +51,16 @@ css = css.replace(/url\("\//g, 'url("');
 if (/url\(["']?\//.test(css)) throw new Error("styles.css still has a root path");
 fs.writeFileSync(path.join(out, "styles.css"), css);
 
-// app.js must not link out either (Share text is hidden with its buttons).
-const js = fs.readFileSync(path.join(out, "app.js"), "utf8");
-if (/fetch\(["']\//.test(js) || /src = `\//.test(js)) throw new Error("app.js has a root path");
+// app.js: relative data and flag paths, and no address changes. On the site each game
+// gets its own address (/compare/ ...); inside CrazyGames' frame those would point at
+// their site, so the game always starts on the home screen and the address never moves.
+let js = fs.readFileSync(path.join(root, "app.js"), "utf8");
+js = js.replace(/fetch\("\/(?=data\/)/g, 'fetch("').replace(/`\/flags\//g, "`flags/");
+js = must(js, 'if (path && routing !== "none" && location.pathname !== path) {', "if (false) {");
+js = must(js, "const start = LEGACY[location.hash] || location.pathname;", 'const start = "/";');
+js = must(js, 'window.addEventListener("popstate", () => route(location.pathname, "none"));', "");
+if (/fetch\(["'`]\//.test(js) || /`\/flags/.test(js)) throw new Error("app.js still has a root path");
+fs.writeFileSync(path.join(out, "app.js"), js);
 
 // Font: download the latin and latin-ext woff2 files and point the CSS at them.
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36";
