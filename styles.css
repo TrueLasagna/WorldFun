@@ -774,3 +774,6 @@ body::before {
 .about-page h2 { margin-top: 36px; }
 .about-page .about-list a { color: var(--sky); font-weight: 600; }
 .about-page ol.about-list { gap: 8px; }
+
+/* The icon file is now a full square (for Google); keep the logo round on the page. */
+.brand img{border-radius:50%}
