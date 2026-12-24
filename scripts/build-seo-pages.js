@@ -13,7 +13,7 @@ const GAMES = [
   {
     slug: "country-guesser", screen: "regions", name: "Country Guesser",
     title: "Country Guesser: Free World Map Quiz of Every Country",
-    desc: "Free map quiz: find every country of the world on a blank map. Play the Europe, Africa, Asia, Americas and Oceania map quizzes or all 196 countries. No sign-up.",
+    desc: "Country Guesser is a free world map quiz: find all 196 countries on a blank map, or play the Europe, Africa, Asia, Americas or Oceania map quiz. No sign-up.",
     h1: "Country Guesser: the free blank map quiz",
     lede: "Can you find every country on a blank world map? Country Guesser names a country and you click it on an unlabelled map. Play one continent or all 196 countries of the world, right in your browser.",
     how: [
@@ -28,16 +28,16 @@ const GAMES = [
       ["Beat your best time", "Your best score and time for every region are saved in your browser, so you can come back and improve them. There is no account, no sign-up and no download."],
     ],
     faq: [
-      ["Is Country Guesser free?", "Yes. Every map quiz on Terrarum is free to play in the browser, with no sign-up."],
-      ["How many countries are in the world map quiz?", "The world quiz has 196 countries, including Vatican City, Palestine, Taiwan and Kosovo."],
-      ["Can I play only one continent?", "Yes. Choose Europe, Africa, Asia, North America, South America or Oceania for a shorter map quiz."],
-      ["Does it work on phones?", "Yes. You can pinch to zoom and tap countries on a phone or tablet."],
+      ["Is Country Guesser free?", "Yes. Country Guesser is a free map quiz you play in your browser, with no sign-up or download."],
+      ["How many countries are in the world map quiz?", "The Country Guesser world map quiz has 196 countries, including Vatican City, Palestine, Taiwan and Kosovo."],
+      ["Is there a map quiz for each continent?", "Yes. Country Guesser has a Europe map quiz (46 countries), Africa (54), Asia (48), North America (23), South America (12) and Oceania."],
+      ["Does the map quiz work on phones?", "Yes. On a phone or tablet you pinch to zoom and tap each country on the blank map."],
     ],
   },
   {
     slug: "flag-guesser", screen: "regions", name: "Flag Guesser",
     title: "Flag Guesser: Free Flags of the World Quiz",
-    desc: "Guess the flag! A free flags of the world quiz with all 196 flags, or the flags of Europe, Africa, Asia, the Americas and Oceania. Learn every country flag. No sign-up.",
+    desc: "Flag Guesser is a free flags of the world quiz: match all 196 country flags, or just the flags of Europe, Africa, Asia, the Americas or Oceania. No sign-up.",
     h1: "Flag Guesser: the free flags of the world quiz",
     lede: "How many country flags do you know? Flag Guesser lays out every flag of a region at once. A country is named and you pick its flag. Play the flags of one continent or all 196 flags of the world.",
     how: [
@@ -52,16 +52,16 @@ const GAMES = [
       ["Free, fast and no sign-up", "The flag quiz runs in your browser on a computer, tablet or phone. Your best score for each region is saved on your device."],
     ],
     faq: [
-      ["How many flags are in the quiz?", "The world flag quiz has 196 flags. Each continent has its own shorter quiz."],
-      ["Is the flag quiz free?", "Yes, completely free with no account."],
-      ["What are the hardest flags to guess?", "Look-alike flags such as Chad and Romania, Indonesia and Monaco, or Australia and New Zealand catch most players out."],
-      ["Can I practise only the flags I got wrong?", "Yes. After a round, start a practice round with just your mistakes."],
+      ["How many flags are in the flags of the world quiz?", "Flag Guesser's world quiz has all 196 country flags. Europe, Africa, Asia, the Americas and Oceania each have their own shorter flag quiz."],
+      ["Is the flag quiz free?", "Yes. Flag Guesser is a free flag quiz in your browser, with no account or download."],
+      ["What are the hardest flags to guess?", "Look-alike flags such as Chad and Romania, Indonesia and Monaco, or Australia and New Zealand catch out most players in the flag quiz."],
+      ["Can I practise only the flags I got wrong?", "Yes. After each flag quiz, Flag Guesser offers a practice round with only the flags you missed."],
     ],
   },
   {
     slug: "daily-challenge", screen: "daily", name: "Daily Challenge",
     title: "Daily Geography Challenge: A New Country Puzzle Every Day",
-    desc: "A free daily geography game: name 8 mystery countries highlighted on the map, with three guesses each. A new puzzle every day, the same for everyone. Share your score.",
+    desc: "A free daily geography game: name 8 countries highlighted on the world map, with 3 guesses each. A new country quiz every day, the same for everyone.",
     h1: "The Daily Challenge: a new geography puzzle every day",
     lede: "Every day Terrarum picks 8 mystery countries, the same for everyone. Each one is highlighted on the world map and you type its name. A short daily geography game you can play with friends and share like a daily word puzzle.",
     how: [
@@ -76,16 +76,16 @@ const GAMES = [
       ["A fair mix of countries", "Each day's set mixes continents and leaves out the tiniest countries, so every puzzle is a fair test of world geography rather than a hunt for specks on the map."],
     ],
     faq: [
-      ["When does the Daily Challenge reset?", "At midnight in your own time zone."],
-      ["Is it the same puzzle for everyone?", "Yes. Everyone gets the same 8 countries each day."],
-      ["Can I play more than once a day?", "The Daily Challenge is once a day, but the other games on Terrarum can be played as often as you like."],
-      ["Is it free?", "Yes, free with no sign-up."],
+      ["When does the daily geography challenge reset?", "Terrarum's Daily Challenge resets at midnight in your own time zone, with 8 new countries to name."],
+      ["Is the daily country quiz the same for everyone?", "Yes. Everyone gets the same 8 countries each day, so you can compare your score with friends."],
+      ["Can I play more than one geography game a day?", "The Daily Challenge is one puzzle per day. Terrarum's other games, Country Guesser, Flag Guesser, Compare and Road Trip, have no limit."],
+      ["Is the Daily Challenge free?", "Yes. The Daily Challenge is a free daily geography game with no sign-up or download."],
     ],
   },
   {
     slug: "compare", screen: "compare", name: "Compare",
     title: "Compare Countries: Which Is Bigger? A Geography Comparison Game",
-    desc: "Which country is bigger, richer or higher? A free country comparison game with population, area, GDP, mountains, forests, airports and more. Learn a fact with every answer.",
+    desc: "A free country comparison game: which is bigger, richer or more populated? 22 categories from area and GDP to life expectancy, with real World Bank data.",
     h1: "Compare: which country is bigger, richer or higher?",
     lede: "Two countries go head to head on one question. Which is bigger? Which has more people? Which has the higher mountain? Pick one, then see the real numbers and a fact to remember.",
     how: [
@@ -100,15 +100,15 @@ const GAMES = [
       ["Surprising facts", "Did you know Sudan is bigger than Ethiopia, or that Bhutan sits more than 2 km higher on average than the Maldives? Every answer teaches you something new about the world."],
     ],
     faq: [
-      ["Where does the data come from?", "Population and GDP come from the World Bank; mountains, coastlines, life expectancy and the rest come from the CIA World Factbook."],
-      ["How many questions are in a round?", "10, each from a different category."],
-      ["Is it free?", "Yes, free with no sign-up."],
+      ["Where does the country data come from?", "Compare uses World Bank figures for population and GDP, and the CIA World Factbook for area, mountains, coastlines, life expectancy and the other categories."],
+      ["How many questions are in a round?", "Each round of Compare has 10 country comparison questions, each from a different category."],
+      ["Is the country comparison game free?", "Yes. Compare is free to play in your browser, with no sign-up or download."],
     ],
   },
   {
     slug: "road-trip", screen: "trip", name: "Road Trip",
     title: "Road Trip: Connect Two Countries Over Land, a Geography Route Game",
-    desc: "A free geography route puzzle: get from one country to another over land borders. Name the countries in between in as few guesses as you can. Learn which countries border each other.",
+    desc: "A free geography route game: travel from one country to another over land borders by naming the countries in between. Learn which countries border each other.",
     h1: "Road Trip: connect two countries over land",
     lede: "You start in one country and need to reach another, crossing land borders only. Name the countries you would drive through. Every guess shows whether it is on a shortest route, a small detour or off course.",
     how: [
@@ -123,9 +123,9 @@ const GAMES = [
       ["New routes every time", "Every game is a new route somewhere in the world. Share your result with the coloured squares for each guess."],
     ],
     faq: [
-      ["Can I travel by sea?", "No. Every step must cross a land border."],
-      ["How many guesses do I get?", "The number of countries on the shortest route plus 4 spare guesses."],
-      ["Is it free?", "Yes, free with no sign-up."],
+      ["Can I travel by sea in Road Trip?", "No. In Road Trip every step must cross a land border between two neighbouring countries."],
+      ["How many guesses do I get?", "You get the number of countries on the shortest land route plus 4 spare guesses."],
+      ["Is the Road Trip geography game free?", "Yes. Road Trip is a free geography route puzzle in your browser, with no sign-up or download."],
     ],
   },
 ];
