@@ -69,12 +69,12 @@
   const PATHS = { home: "/", daily: "/daily-challenge/", compare: "/compare/", trip: "/road-trip/" };
   // Tab titles, the same as each page's <title> (see scripts/build-seo-pages.js).
   const TITLES = {
-    "/": "Terrarum: Free Geography Games | Map Quiz, Flag Quiz & Daily Challenge",
-    "/country-guesser/": "Country Guesser: Free World Map Quiz of Every Country",
-    "/flag-guesser/": "Flag Guesser: Free Flags of the World Quiz",
-    "/daily-challenge/": "Daily Geography Challenge: A New Country Puzzle Every Day",
-    "/compare/": "Compare Countries: Which Is Bigger? A Geography Comparison Game",
-    "/road-trip/": "Road Trip: Connect Two Countries Over Land, a Geography Route Game"
+    "/": "Terrarum: Free Geography Games Online | Map Quiz & Flag Quiz",
+    "/country-guesser/": "Country Guesser: Free World Map Quiz | Find Every Country",
+    "/flag-guesser/": "Flag Guesser: Free Flag Quiz | Guess All 196 World Flags",
+    "/daily-challenge/": "Daily Geography Game: Free Daily Country Quiz | Terrarum",
+    "/compare/": "Compare Countries: Which Country Is Bigger? Free Geography Game",
+    "/road-trip/": "Road Trip: Free Geography Border Game | Connect Countries"
   };
   // "push" adds a history entry, "replace" swaps the current one (first load), "none" leaves it (back/forward).
   let routing = "push";

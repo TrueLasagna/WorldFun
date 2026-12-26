@@ -12,8 +12,8 @@ const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, 
 const GAMES = [
   {
     slug: "country-guesser", screen: "regions", name: "Country Guesser",
-    title: "Country Guesser: Free World Map Quiz of Every Country",
-    desc: "Country Guesser is a free world map quiz: find all 196 countries on a blank map, or play the Europe, Africa, Asia, Americas or Oceania map quiz. No sign-up.",
+    title: "Country Guesser: Free World Map Quiz | Find Every Country",
+    desc: "Free online map quiz: find all 196 countries on a blank world map, or quiz yourself on the countries of Europe, Africa, Asia, the Americas or Oceania.",
     h1: "Country Guesser: the free blank map quiz",
     lede: "Can you find every country on a blank world map? Country Guesser names a country and you click it on an unlabelled map. Play one continent or all 196 countries of the world, right in your browser.",
     how: [
@@ -36,8 +36,8 @@ const GAMES = [
   },
   {
     slug: "flag-guesser", screen: "regions", name: "Flag Guesser",
-    title: "Flag Guesser: Free Flags of the World Quiz",
-    desc: "Flag Guesser is a free flags of the world quiz: match all 196 country flags, or just the flags of Europe, Africa, Asia, the Americas or Oceania. No sign-up.",
+    title: "Flag Guesser: Free Flag Quiz | Guess All 196 World Flags",
+    desc: "Free online flag quiz: guess the flag of every country in the world, or just the flags of Europe, Africa, Asia, the Americas or Oceania. Learn world flags fast.",
     h1: "Flag Guesser: the free flags of the world quiz",
     lede: "How many country flags do you know? Flag Guesser lays out every flag of a region at once. A country is named and you pick its flag. Play the flags of one continent or all 196 flags of the world.",
     how: [
@@ -60,8 +60,8 @@ const GAMES = [
   },
   {
     slug: "daily-challenge", screen: "daily", name: "Daily Challenge",
-    title: "Daily Geography Challenge: A New Country Puzzle Every Day",
-    desc: "A free daily geography game: name 8 countries highlighted on the world map, with 3 guesses each. A new country quiz every day, the same for everyone.",
+    title: "Daily Geography Game: Free Daily Country Quiz | Terrarum",
+    desc: "Free daily geography game: guess 8 mystery countries on the world map, 3 tries each. A new daily country quiz every day, the same for everyone.",
     h1: "The Daily Challenge: a new geography puzzle every day",
     lede: "Every day Terrarum picks 8 mystery countries, the same for everyone. Each one is highlighted on the world map and you type its name. A short daily geography game you can play with friends and share like a daily word puzzle.",
     how: [
@@ -84,8 +84,8 @@ const GAMES = [
   },
   {
     slug: "compare", screen: "compare", name: "Compare",
-    title: "Compare Countries: Which Is Bigger? A Geography Comparison Game",
-    desc: "A free country comparison game: which is bigger, richer or more populated? 22 categories from area and GDP to life expectancy, with real World Bank data.",
+    title: "Compare Countries: Which Country Is Bigger? Free Geography Game",
+    desc: "Free country comparison game: which country is bigger, richer or has more people? Compare population, area, GDP and 19 more stats with real World Bank data.",
     h1: "Compare: which country is bigger, richer or higher?",
     lede: "Two countries go head to head on one question. Which is bigger? Which has more people? Which has the higher mountain? Pick one, then see the real numbers and a fact to remember.",
     how: [
@@ -107,8 +107,8 @@ const GAMES = [
   },
   {
     slug: "road-trip", screen: "trip", name: "Road Trip",
-    title: "Road Trip: Connect Two Countries Over Land, a Geography Route Game",
-    desc: "A free geography route game: travel from one country to another over land borders by naming the countries in between. Learn which countries border each other.",
+    title: "Road Trip: Free Geography Border Game | Connect Countries",
+    desc: "Free geography border game: travel between two countries over land by naming the neighbouring countries in between. Learn which countries border each other.",
     h1: "Road Trip: connect two countries over land",
     lede: "You start in one country and need to reach another, crossing land borders only. Name the countries you would drive through. Every guess shows whether it is on a shortest route, a small detour or off course.",
     how: [
