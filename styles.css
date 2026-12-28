@@ -777,3 +777,14 @@ body::before {
 
 /* The icon file is now a full square (for Google); keep the logo round on the page. */
 .brand img{border-radius:50%}
+
+/* Road Trip end card: no colour key behind it, and it fits a phone screen without scrolling. */
+.t-legend[hidden] { display: none; }
+#t-end .big { line-height: 1.1; }
+@media (max-width: 640px) {
+  #t-end .card { padding: 20px 18px; }
+  #t-end .big { font-size: clamp(30px, 9vw, 40px); margin: 2px 0; }
+  #t-end .d-emoji { font-size: 22px; }
+  #t-end p { margin: 4px 0 8px; }
+  #t-end .row { flex-wrap: nowrap; gap: 10px; margin-top: 10px; }
+}

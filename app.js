@@ -1613,6 +1613,7 @@
       trip = newTrip();
       $("t-end").hidden = true;
       $("t-form").hidden = false;
+      document.querySelector(".t-legend").hidden = false;
       $("t-input").value = "";
       renderTrip(true);
       if (matchMedia("(pointer: fine)").matches) $("t-input").focus({ preventScroll: true });
@@ -1668,18 +1669,8 @@
       ? `${g} ${g === 1 ? "guess" : "guesses"}; the shortest way needs ${trip.min}.` + (trip.hints.length ? ` ${trip.hints.length} ${trip.hints.length === 1 ? "hint" : "hints"} used.` : "")
       : "Here is one of the shortest ways:";
     $("t-end-path").textContent = (won ? linkedRoute() : trip.reveal).map(tripName).join(" → ");
-    setTimeout(() => { if (trip && trip.done) { $("t-end").hidden = false; $("t-form").hidden = true; } }, won ? 1100 : 700);
+    setTimeout(() => { if (trip && trip.done) { $("t-end").hidden = false; $("t-form").hidden = true; document.querySelector(".t-legend").hidden = true; } }, won ? 1100 : 700);
   }
-  $("t-share").addEventListener("click", async () => {
-    const text = `Terrarum Road Trip 🚗 ${tripName(trip.from)} → ${tripName(trip.to)}\n` +
-      `${$("t-end-emoji").textContent} ${trip.won ? `${trip.guesses.length} guesses (shortest ${trip.min})` : "didn't make it"}\nhttps://www.playterrarum.com/road-trip/`;
-    const done = (label) => { $("t-share").textContent = label; setTimeout(() => ($("t-share").textContent = "Share"), 2000); };
-    try {
-      if (navigator.share && matchMedia("(pointer: coarse)").matches) { await navigator.share({ text }); return; }
-      await navigator.clipboard.writeText(text);
-      done("Copied!");
-    } catch (e) { if (!e || e.name !== "AbortError") done("Couldn't copy"); }
-  });
 
   // Suggestions under the text box.
   let tSugg = [], tSuggAt = 0;
