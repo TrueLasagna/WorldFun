@@ -788,3 +788,6 @@ body::before {
   #t-end p { margin: 4px 0 8px; }
   #t-end .row { flex-wrap: nowrap; gap: 10px; margin-top: 10px; }
 }
+
+/* Game pages keep their write-up in the HTML for search, but don't show it under the game. */
+.game-info[hidden] { display: none !important; }

@@ -168,7 +168,7 @@ function page(g) {
 <meta name="twitter:description" content="${esc(g.desc)}">
 <meta name="twitter:image" content="${SITE}/og-image.jpg">
 <script type="application/ld+json">${JSON.stringify(ld)}</script>`;
-  const info = `<article class="about about-page game-info" data-path="/${g.slug}/">
+  const info = `<article class="about about-page game-info" data-path="/${g.slug}/" hidden>
   <h1>${esc(g.h1)}</h1>
   <p>${esc(g.lede)}</p>
   <h2>How to play</h2>
@@ -193,7 +193,8 @@ ${others.map((o) => `    <li><a href="/${o.slug}/">${esc(o.name)}</a>: ${esc(o.h
   html = swap(html, '<section id="home" class="screen active">', '<section id="home" class="screen">');
   html = swap(html, `<section id="${g.screen}" class="screen">`, `<section id="${g.screen}" class="screen active">`);
   if (g.screen === "regions") html = swap(html, '<h2 id="mode-title">Country Guesser</h2>', `<h2 id="mode-title">${esc(g.name)}</h2>`);
-  // The write-up goes after the game screens, before the scripts.
+  // The write-up goes after the game screens, before the scripts. It stays in the page for
+  // search engines but is not shown, so the game page ends at the game.
   html = swap(html, '<script src="/vendor/d3.min.js"></script>', info + '<script src="/vendor/d3.min.js"></script>');
   return html;
 }

@@ -63,8 +63,6 @@
       history[routing === "replace" ? "replaceState" : "pushState"](null, "", path);
     }
     if (path && TITLES[path]) document.title = TITLES[path];
-    // The game pages carry a write-up of their game under it; show it only on that game.
-    document.querySelectorAll(".game-info").forEach((a) => { a.style.display = a.dataset.path === location.pathname ? "" : "none"; });
   }
   const PATHS = { home: "/", daily: "/daily-challenge/", compare: "/compare/", trip: "/road-trip/" };
   // Tab titles, the same as each page's <title> (see scripts/build-seo-pages.js).
